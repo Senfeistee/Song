@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hitster Scanner</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #121212;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+      box-sizing: border-box;
+      text-align: center;
+    }
+    .btn {
+      background-color: #1db954;
+      color: #000;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 30px;
+      cursor: pointer;
+      margin: 10px 0;
+    }
+    .btn-secondary {
+      background-color: #333;
+      color: #fff;
+    }
+    #scanner-container {
+      width: 100%;
+      max-width: 400px;
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 20px 0;
+      display: none;
+    }
+    .status {
+      font-size: 1.1rem;
+      margin: 15px 0;
+      min-height: 30px;
+      max-width: 90%;
+      word-wrap: break-word;
+    }
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Hitster Scanner</h1>
+
+  <!-- Login-Bereich -->
+  <div id="login-section">
+    <p>Verbinde dein Spotify-Konto, um Songs direkt abzuspielen.</p>
+    <button id="login-btn" class="btn">Mit Spotify verbinden</button>
+  </div>
+
+  <!-- Spiel- & Scanner-Bereich -->
+  <div id="app-section" class="hidden">
+    <div id="scanner-container">
+      <div id="reader"></div>
+    </div>
+
+    <div class="status" id="status-text">Bereit zum Scannen</div>
+
+    <button id="toggle-scan-btn" class="btn">QR-Code scannen</button>
+    <br />
+    <button id="stop-music-btn" class="btn btn-secondary">Musik pausieren</button>
+    <br />
+    <button id="logout-btn" class="btn btn-secondary" style="font-size: 0.8rem; padding: 6px 12px; margin-top: 20px;">Neu verbinden</button>
+  </div>
+
+  <script>
+    // --- KONFIGURATION ---
+    const CLIENT_ID = "c596045a18d144eb8d38a59912176acb"; // <-- HIER DEINE SPOTIFY CLIENT ID EINTRAGEN
+    const REDIRECT_URI = "http://127.0.0.1:8000/";
+    const SCOPES = ["user-modify-playback-state", "user-read-playback-state"];
+
+    let html5QrCode = null;
+    let isScanning = false;
+
+    // --- PKCE AUTHENTIFIZIERUNG ---
+    function generateRandomString(length) {
+      let text = "";
+      const possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+      for (let i = 0; i < length; i++) {
+        text += possible.charAt(Math.floor(Math.random() * possible.length));
+      }
+      return text;
+    }
+
+    async function generateCodeChallenge(codeVerifier) {
+      const data = new TextEncoder().encode(codeVerifier);
+      const digest = await window.crypto.subtle.digest("SHA-256", data);
+      return btoa(String.fromCharCode.apply(null, [...new Uint8Array(digest)]))
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+    }
+
+    async function redirectToSpotifyAuth() {
+      const verifier = generateRandomString(128);
+      const challenge = await generateCodeChallenge(verifier);
+      localStorage.setItem("verifier", verifier);
+
+      const params = new URLSearchParams({
+        client_id: CLIENT_ID,
+        response_type: "code",
+        redirect_uri: REDIRECT_URI,
+        scope: SCOPES.join(" "),
+        code_challenge_method: "S256",
+        code_challenge: challenge,
+      });
+
+      document.location = `https://accounts.spotify.com/authorize?${params.toString()}`;
+    }
+
+    async function getAccessToken(code) {
+      const verifier = localStorage.getItem("verifier");
+      const params = new URLSearchParams({
+        client_id: CLIENT_ID,
+        grant_type: "authorization_code",
+        code: code,
+        redirect_uri: REDIRECT_URI,
+        code_verifier: verifier,
+      });
+
+      const result = await fetch("https://accounts.spotify.com/api/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: params,
+      });
+
+      const data = await result.json();
+      if (!result.ok) {
+        console.error("Token-Fehler von Spotify:", data);
+        throw new Error(data.error_description || "Token konnte nicht geladen werden");
+      }
+      return data.access_token;
+    }
+
+    // --- SPOTIFY PLAYER STEUERUNG ---
+    async function playTrack(trackUriOrId) {
+      const token = localStorage.getItem("spotify_access_token");
+      const statusText = document.getElementById("status-text");
+
+      // URI normalisieren
+      let uri = trackUriOrId.trim();
+      if (!uri.startsWith("spotify:track:")) {
+        if (uri.includes("spotify.com/track/")) {
+          uri = "spotify:track:" + uri.split("track/")[1].split("?")[0];
+        } else {
+          uri = "spotify:track:" + uri;
+        }
+      }
+
+      statusText.innerText = "Suche aktives Gerät...";
+
+      try {
+        // Aktive Geräte abfragen
+        const devicesRes = await fetch("https://api.spotify.com/v1/me/player/devices", {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        if (devicesRes.status === 401) {
+          localStorage.removeItem("spotify_access_token");
+          location.reload();
+          return;
+        }
+
+        const devicesData = await devicesRes.json();
+        const devices = devicesData.devices || [];
+
+        if (devices.length === 0) {
+          statusText.innerText = "Kein Gerät aktiv. Spiele kurz Musik auf Spotify ab!";
+          return;
+        }
+
+        const targetDevice = devices.find(d => d.is_active) || devices[0];
+        statusText.innerText = `Starte auf "${targetDevice.name}"...`;
+
+        // Track abspielen
+        const playRes = await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${targetDevice.id}`, {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ uris: [uri] }),
+        });
+
+        if (playRes.ok || playRes.status === 204) {
+          statusText.innerText = `🎵 Song läuft auf ${targetDevice.name}!`;
+        } else {
+          const errData = await playRes.json().catch(() => ({}));
+          statusText.innerText = `Fehler: ${errData.error?.message || playRes.statusText}`;
+        }
+      } catch (err) {
+        console.error("Play-Fehler:", err);
+        statusText.innerText = "Verbindungsfehler zu Spotify.";
+      }
+    }
+
+    async function pauseTrack() {
+      const token = localStorage.getItem("spotify_access_token");
+      const statusText = document.getElementById("status-text");
+      try {
+        await fetch("https://api.spotify.com/v1/me/player/pause", {
+          method: "PUT",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        statusText.innerText = "Pausiert.";
+      } catch (err) {
+        statusText.innerText = "Fehler beim Pausieren.";
+      }
+    }
+
+    // --- QR SCANNER LOGIK ---
+    function startScanner() {
+      const container = document.getElementById("scanner-container");
+      container.style.display = "block";
+      document.getElementById("toggle-scan-btn").innerText = "Scanner schließen";
+
+      html5QrCode = new Html5Qrcode("reader");
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: 250 },
+        (decodedText) => {
+          stopScanner();
+          playTrack(decodedText);
+        },
+        () => { /* Scannt aktiv */ }
+      ).catch(() => {
+        document.getElementById("status-text").innerText = "Kamerazugriff verweigert oder nicht verfügbar.";
+      });
+      isScanning = true;
+    }
+
+    function stopScanner() {
+      if (html5QrCode && isScanning) {
+        html5QrCode.stop().then(() => {
+          document.getElementById("scanner-container").style.display = "none";
+          document.getElementById("toggle-scan-btn").innerText = "QR-Code scannen";
+          isScanning = false;
+        }).catch(() => {
+          isScanning = false;
+        });
+      }
+    }
+
+    // --- INITIALISIERUNG ---
+    document.getElementById("login-btn").addEventListener("click", redirectToSpotifyAuth);
+    document.getElementById("stop-music-btn").addEventListener("click", pauseTrack);
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      localStorage.clear();
+      location.href = "http://127.0.0.1:8000/";
+    });
+
+    document.getElementById("toggle-scan-btn").addEventListener("click", () => {
+      if (isScanning) stopScanner();
+      else startScanner();
+    });
+
+    async function init() {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+
+      if (code) {
+        try {
+          const token = await getAccessToken(code);
+          if (token) {
+            localStorage.setItem("spotify_access_token", token);
+          }
+        } catch (e) {
+          console.error("OAuth Exchange Fehler:", e);
+        }
+        // Saubere URL ohne veralteten ?code= Parameter setzen
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      const token = localStorage.getItem("spotify_access_token");
+      if (token) {
+        document.getElementById("login-section").classList.add("hidden");
+        document.getElementById("app-section").classList.remove("hidden");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

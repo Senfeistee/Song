@@ -227,24 +227,42 @@
 
     // --- QR SCANNER LOGIK ---
     function startScanner() {
-      const container = document.getElementById("scanner-container");
-      container.style.display = "block";
-      document.getElementById("toggle-scan-btn").innerText = "Scanner schließen";
+  const container = document.getElementById("scanner-container");
+  container.style.display = "block";
+  document.getElementById("toggle-scan-btn").innerText = "Scanner schließen";
 
-      html5QrCode = new Html5Qrcode("reader");
-      html5QrCode.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: 250 },
-        (decodedText) => {
-          stopScanner();
-          playTrack(decodedText);
-        },
-        () => { /* Scannt aktiv */ }
-      ).catch(() => {
-        document.getElementById("status-text").innerText = "Kamerazugriff verweigert oder nicht verfügbar.";
-      });
-      isScanning = true;
+  html5QrCode = new Html5Qrcode("reader");
+
+  // Optimale Einstellungen für mobile Kameras
+  const config = {
+    fps: 15,
+    qrbox: (viewfinderWidth, viewfinderHeight) => {
+      // Nutzt 70% des Bildschirms als aktiven Scan-Bereich
+      const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+      const edgeSize = Math.floor(minEdge * 0.7);
+      return { width: edgeSize, height: edgeSize };
+    },
+    aspectRatio: 1.0,
+    experimentalFeatures: {
+      useBarCodeDetectorIfSupported: true // Nutzt hardwarebeschleunigte Erkennung auf modernen Handys
     }
+  };
+
+  html5QrCode.start(
+    { facingMode: "environment" }, // Rückkamera
+    config,
+    (decodedText) => {
+      stopScanner();
+      playTrack(decodedText);
+    },
+    (errorMessage) => { /* Sucht aktiv nach QR-Codes */ }
+  ).catch((err) => {
+    console.error("Kamerafehler:", err);
+    document.getElementById("status-text").innerText = "Kamerazugriff fehlgeschlagen.";
+  });
+
+  isScanning = true;
+}
 
     function stopScanner() {
       if (html5QrCode && isScanning) {

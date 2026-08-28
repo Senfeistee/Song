@@ -222,7 +222,7 @@
       }
     }
 
-    // --- QR SCANNER LOGIK (VOLLBILD & WEITBEREICH) ---
+    // --- QR SCANNER LOGIK (DISTANZ-FOKUSSIERT) ---
     function startScanner() {
       const container = document.getElementById("scanner-container");
       container.style.display = "block";
@@ -231,18 +231,19 @@
       html5QrCode = new Html5Qrcode("reader");
 
       const config = {
-        fps: 15,
-        // Ohne qrbox scannt die Library das gesamte Kamerabild
+        fps: 10,
+        // Begrenzt den Scanbereich: Zu nahe QR-Codes ragen heraus und werden ignoriert
+        qrbox: { width: 150, height: 150 },
+        aspectRatio: 1.0,
         experimentalFeatures: {
-          useBarCodeDetectorIfSupported: true
+          useBarCodeDetectorIfSupported: false // Verhindert automatische Nahbereichserkennung
         }
       };
 
       const cameraConfig = {
         facingMode: "environment",
-        // Höhere Video-Auflösung für Erkennung aus größerer Entfernung
-        width: { min: 640, ideal: 1280, max: 1920 },
-        height: { min: 480, ideal: 720, max: 1080 }
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
       };
 
       html5QrCode.start(

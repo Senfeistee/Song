@@ -82,7 +82,7 @@
 
   <script>
     // --- KONFIGURATION ---
-    const CLIENT_ID = "c596045a18d144eb8d38a59912176acb"; // <-- HIER DEINE SPOTIFY CLIENT ID EINTRAGEN
+    const CLIENT_ID = "c596045a18d144eb8d38a59912176acb";
     const REDIRECT_URI = "https://senfeistee.github.io/Song/";
     const SCOPES = ["user-modify-playback-state", "user-read-playback-state"];
 
@@ -154,7 +154,6 @@
       const token = localStorage.getItem("spotify_access_token");
       const statusText = document.getElementById("status-text");
 
-      // URI normalisieren
       let uri = trackUriOrId.trim();
       if (!uri.startsWith("spotify:track:")) {
         if (uri.includes("spotify.com/track/")) {
@@ -167,7 +166,6 @@
       statusText.innerText = "Suche aktives Gerät...";
 
       try {
-        // Aktive Geräte abfragen
         const devicesRes = await fetch("https://api.spotify.com/v1/me/player/devices", {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -189,7 +187,6 @@
         const targetDevice = devices.find(d => d.is_active) || devices[0];
         statusText.innerText = `Starte auf "${targetDevice.name}"...`;
 
-        // Track abspielen
         const playRes = await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${targetDevice.id}`, {
           method: "PUT",
           headers: {
@@ -225,44 +222,44 @@
       }
     }
 
-    // --- QR SCANNER LOGIK ---
+    // --- QR SCANNER LOGIK (VOLLBILD & WEITBEREICH) ---
     function startScanner() {
-  const container = document.getElementById("scanner-container");
-  container.style.display = "block";
-  document.getElementById("toggle-scan-btn").innerText = "Scanner schließen";
+      const container = document.getElementById("scanner-container");
+      container.style.display = "block";
+      document.getElementById("toggle-scan-btn").innerText = "Scanner schließen";
 
-  html5QrCode = new Html5Qrcode("reader");
+      html5QrCode = new Html5Qrcode("reader");
 
-  // Optimale Einstellungen für mobile Kameras
-  const config = {
-    fps: 15,
-    qrbox: (viewfinderWidth, viewfinderHeight) => {
-      // Nutzt 70% des Bildschirms als aktiven Scan-Bereich
-      const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-      const edgeSize = Math.floor(minEdge * 0.7);
-      return { width: edgeSize, height: edgeSize };
-    },
-    aspectRatio: 1.0,
-    experimentalFeatures: {
-      useBarCodeDetectorIfSupported: true // Nutzt hardwarebeschleunigte Erkennung auf modernen Handys
+      const config = {
+        fps: 15,
+        // Ohne qrbox scannt die Library das gesamte Kamerabild
+        experimentalFeatures: {
+          useBarCodeDetectorIfSupported: true
+        }
+      };
+
+      const cameraConfig = {
+        facingMode: "environment",
+        // Höhere Video-Auflösung für Erkennung aus größerer Entfernung
+        width: { min: 640, ideal: 1280, max: 1920 },
+        height: { min: 480, ideal: 720, max: 1080 }
+      };
+
+      html5QrCode.start(
+        cameraConfig,
+        config,
+        (decodedText) => {
+          stopScanner();
+          playTrack(decodedText);
+        },
+        () => { /* Sucht aktiv */ }
+      ).catch((err) => {
+        console.error("Kamerafehler:", err);
+        document.getElementById("status-text").innerText = "Kamerazugriff fehlgeschlagen.";
+      });
+
+      isScanning = true;
     }
-  };
-
-  html5QrCode.start(
-    { facingMode: "environment" }, // Rückkamera
-    config,
-    (decodedText) => {
-      stopScanner();
-      playTrack(decodedText);
-    },
-    (errorMessage) => { /* Sucht aktiv nach QR-Codes */ }
-  ).catch((err) => {
-    console.error("Kamerafehler:", err);
-    document.getElementById("status-text").innerText = "Kamerazugriff fehlgeschlagen.";
-  });
-
-  isScanning = true;
-}
 
     function stopScanner() {
       if (html5QrCode && isScanning) {
@@ -281,7 +278,7 @@
     document.getElementById("stop-music-btn").addEventListener("click", pauseTrack);
     document.getElementById("logout-btn").addEventListener("click", () => {
       localStorage.clear();
-      location.href = "http://127.0.0.1:8000/";
+      location.href = REDIRECT_URI;
     });
 
     document.getElementById("toggle-scan-btn").addEventListener("click", () => {
@@ -302,7 +299,6 @@
         } catch (e) {
           console.error("OAuth Exchange Fehler:", e);
         }
-        // Saubere URL ohne veralteten ?code= Parameter setzen
         window.history.replaceState({}, document.title, window.location.pathname);
       }
 

@@ -222,44 +222,55 @@
       }
     }
 
-    // --- QR SCANNER LOGIK (DISTANZ-FOKUSSIERT) ---
-    function startScanner() {
+    // --- QR SCANNER LOGIK (KOMPATIBEL & DISTANZ-BEGRENZT) ---
+    async function startScanner() {
+      const statusText = document.getElementById("status-text");
       const container = document.getElementById("scanner-container");
+      
       container.style.display = "block";
       document.getElementById("toggle-scan-btn").innerText = "Scanner schließen";
 
-      html5QrCode = new Html5Qrcode("reader");
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode("reader");
+      }
 
       const config = {
         fps: 10,
-        // Begrenzt den Scanbereich: Zu nahe QR-Codes ragen heraus und werden ignoriert
-        qrbox: { width: 150, height: 150 },
+        // Kleine Box erzwingt Abstand, damit der Code nicht übersteht
+        qrbox: { width: 160, height: 160 },
         aspectRatio: 1.0,
         experimentalFeatures: {
-          useBarCodeDetectorIfSupported: false // Verhindert automatische Nahbereichserkennung
+          useBarCodeDetectorIfSupported: false
         }
       };
 
-      const cameraConfig = {
-        facingMode: "environment",
-        width: { ideal: 1280 },
-        height: { ideal: 720 }
-      };
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          config,
+          (decodedText) => {
+            stopScanner();
+            playTrack(decodedText);
+          },
+          () => { /* Sucht aktiv */ }
+        );
+        isScanning = true;
+      } catch (err) {
+        console.error("Kamerafehler Details:", err);
+        container.style.display = "none";
+        document.getElementById("toggle-scan-btn").innerText = "QR-Code scannen";
+        isScanning = false;
 
-      html5QrCode.start(
-        cameraConfig,
-        config,
-        (decodedText) => {
-          stopScanner();
-          playTrack(decodedText);
-        },
-        () => { /* Sucht aktiv */ }
-      ).catch((err) => {
-        console.error("Kamerafehler:", err);
-        document.getElementById("status-text").innerText = "Kamerazugriff fehlgeschlagen.";
-      });
-
-      isScanning = true;
+        if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+          statusText.innerText = "Kamerazugriff verweigert. Bitte im Browser erlauben.";
+        } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+          statusText.innerText = "Keine Rückkamera gefunden.";
+        } else if (window.location.protocol !== "https:" && window.location.hostname !== "localhost") {
+          statusText.innerText = "Kamera erfordert HTTPS-Verbindung!";
+        } else {
+          statusText.innerText = `Fehler: ${err.message || "Kamerazugriff fehlgeschlagen"}`;
+        }
+      }
     }
 
     function stopScanner() {

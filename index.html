@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Hitster Scanner</title>
-  <!-- jsQR unterstützt weiße QR-Codes auf schwarzem Grund -->
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     * {
@@ -77,7 +76,6 @@
       display: none !important;
     }
 
-    /* Vollbild-Scanner */
     #fullscreen-scanner {
       position: fixed;
       top: 0;
@@ -127,7 +125,6 @@
 
   <h1>Hitster Scanner</h1>
 
-  <!-- Login-Bereich -->
   <div id="login-section">
     <p style="margin-bottom: 20px; color: #b3b3b3;">
       Verbinde dein Spotify-Konto, um Songs direkt beim Scannen abzuspielen.
@@ -135,7 +132,6 @@
     <button id="login-btn" class="btn">Mit Spotify verbinden</button>
   </div>
 
-  <!-- Steuerungs-Bereich -->
   <div id="app-section" class="hidden">
     <div class="status" id="status-text">Bereit zum Scannen</div>
 
@@ -148,7 +144,6 @@
     </button>
   </div>
 
-  <!-- Vollbild-Kamera -->
   <div id="fullscreen-scanner" class="hidden">
     <button id="close-scanner-btn">✕ Abbrechen</button>
     <video id="video-stream" playsinline></video>
@@ -163,6 +158,15 @@
 
     let currentStream = null;
     let animationFrameId = null;
+    let nativeDetector = null;
+
+    if ("BarcodeDetector" in window) {
+      try {
+        nativeDetector = new BarcodeDetector({ formats: ["qr_code"] });
+      } catch (e) {
+        nativeDetector = null;
+      }
+    }
 
     function setStatus(text, type = "") {
       const el = document.getElementById("status-text");
@@ -170,7 +174,6 @@
       el.innerText = text;
     }
 
-    // --- SPOTIFY PKCE AUTH ---
     function generateRandomString(length) {
       let text = "";
       const possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -223,7 +226,6 @@
       return data.access_token;
     }
 
-    // --- SPOTIFY WIEDERGABE ---
     async function playTrack(rawText) {
       const token = localStorage.getItem("spotify_access_token");
       if (!token) {
@@ -298,7 +300,7 @@
       }
     }
 
-    // --- KAMERA-SCANNER (INVERTIERTE QR-CODES) ---
+    // --- HARDWARE + MULTI-PASS SCANNER ENGINE ---
     async function openFullscreenScanner() {
       const overlay = document.getElementById("fullscreen-scanner");
       const video = document.getElementById("video-stream");
@@ -319,17 +321,43 @@
         video.srcObject = currentStream;
         await video.play();
 
-        function scanFrame() {
+        let frameCount = 0;
+
+        async function scanLoop() {
           if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            // 1. Native Hardware Barcode Engine testen (iOS Safari 17+ / Android Chrome)
+            if (nativeDetector) {
+              try {
+                const barcodes = await nativeDetector.detect(video);
+                if (barcodes.length > 0) {
+                  closeFullscreenScanner();
+                  playTrack(barcodes[0].rawValue);
+                  return;
+                }
+              } catch (e) {}
+            }
+
+            // 2. jsQR Fallback mit manueller Bildinvertierung
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
 
-            // inversionAttempts: "both" erkennt weiße QR-Codes auf schwarzem Hintergrund
-            const code = jsQR(imageData.data, imageData.width, imageData.height, {
-              inversionAttempts: "both"
+            frameCount++;
+            
+            // Jeden 2. Frame Farben komplett invertieren (Weißer Hitster Code -> Standard Schwarz)
+            if (frameCount % 2 === 0) {
+              for (let i = 0; i < data.length; i += 4) {
+                data[i]     = 255 - data[i];     // Rot
+                data[i + 1] = 255 - data[i + 1]; // Grün
+                data[i + 2] = 255 - data[i + 2]; // Blau
+              }
+            }
+
+            const code = jsQR(data, imageData.width, imageData.height, {
+              inversionAttempts: "dontInvert"
             });
 
             if (code && code.data) {
@@ -338,10 +366,10 @@
               return;
             }
           }
-          animationFrameId = requestAnimationFrame(scanFrame);
+          animationFrameId = requestAnimationFrame(scanLoop);
         }
 
-        animationFrameId = requestAnimationFrame(scanFrame);
+        animationFrameId = requestAnimationFrame(scanLoop);
       } catch (err) {
         console.error("Kamerafehler:", err);
         closeFullscreenScanner();
@@ -364,7 +392,6 @@
       }
     }
 
-    // --- EVENT LISTENERS ---
     document.getElementById("login-btn").addEventListener("click", redirectToSpotifyAuth);
     document.getElementById("start-scan-btn").addEventListener("click", openFullscreenScanner);
     document.getElementById("close-scanner-btn").addEventListener("click", closeFullscreenScanner);

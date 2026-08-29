@@ -54,11 +54,6 @@
       color: #ffffff;
     }
 
-    .btn-danger {
-      background-color: #e22134;
-      color: #ffffff;
-    }
-
     .status {
       font-size: 1.1rem;
       margin: 20px 0;
@@ -81,7 +76,7 @@
       display: none !important;
     }
 
-    /* --- VOLLBILD SCANNER OVERLAY --- */
+    /* Vollbild Scanner Overlay */
     #fullscreen-scanner {
       position: fixed;
       top: 0;
@@ -105,15 +100,12 @@
       overflow: hidden;
     }
 
-    /* Zoom-Effekt & kein Weitwinkel-Look */
     #reader video {
       width: 100% !important;
       height: 100% !important;
       object-fit: cover !important;
-      transform: scale(1.4); /* Digitaler Zoom gegen Weitwinkel */
     }
 
-    /* Scan-Overlay Schließen-Button */
     #close-scanner-btn {
       position: absolute;
       top: 24px;
@@ -128,17 +120,16 @@
       cursor: pointer;
     }
 
-    .scan-hint {
+    /* Großer Zielrahmen als visuelle Hilfe */
+    .scan-guide-box {
       position: absolute;
-      bottom: 40px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 10000;
-      background: rgba(0, 0, 0, 0.65);
-      padding: 8px 16px;
-      border-radius: 20px;
-      font-size: 0.9rem;
+      width: 280px;
+      height: 280px;
+      border: 2px solid rgba(29, 185, 84, 0.8);
+      border-radius: 16px;
       pointer-events: none;
+      z-index: 10000;
+      box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.3);
     }
   </style>
 </head>
@@ -146,6 +137,7 @@
 
   <h1>Hitster Scanner</h1>
 
+  <!-- Login-Bereich -->
   <div id="login-section">
     <p style="margin-bottom: 20px; color: #b3b3b3;">
       Verbinde dein Spotify-Konto, um Songs direkt beim Scannen abzuspielen.
@@ -153,6 +145,7 @@
     <button id="login-btn" class="btn">Mit Spotify verbinden</button>
   </div>
 
+  <!-- Steuerungs-Bereich -->
   <div id="app-section" class="hidden">
     <div class="status" id="status-text">Bereit zum Scannen</div>
 
@@ -165,25 +158,20 @@
     </button>
   </div>
 
+  <!-- Vollbild Scanner -->
   <div id="fullscreen-scanner" class="hidden">
     <button id="close-scanner-btn">✕ Abbrechen</button>
     <div id="reader"></div>
-    <div class="scan-hint">QR-Code in die Mitte halten</div>
+    <div class="scan-guide-box"></div>
   </div>
 
   <script>
-    // ==========================================
-    // KONFIGURATION
-    // ==========================================
     const CLIENT_ID = "c596045a18d144eb8d38a59912176acb";
     const REDIRECT_URI = "https://senfeistee.github.io/Song/";
     const SCOPES = ["user-modify-playback-state", "user-read-playback-state"];
 
     let html5QrCode = null;
 
-    // ==========================================
-    // SPOTIFY PKCE AUTH
-    // ==========================================
     function generateRandomString(length) {
       let text = "";
       const possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -242,9 +230,6 @@
       return data.access_token;
     }
 
-    // ==========================================
-    // SPOTIFY WIEDERGABE
-    // ==========================================
     function setStatus(text, type = "") {
       const el = document.getElementById("status-text");
       el.className = `status ${type}`;
@@ -258,7 +243,6 @@
         return;
       }
 
-      // Track URI / ID bereinigen
       let uri = rawText.trim();
       if (uri.includes("spotify.com/track/")) {
         uri = "spotify:track:" + uri.split("track/")[1].split("?")[0];
@@ -300,7 +284,7 @@
         });
 
         if (playRes.ok || playRes.status === 204) {
-          setStatus(`🎵 Song wird abgespielt!`, "success");
+          setStatus("🎵 Song wird abgespielt!", "success");
         } else {
           const errData = await playRes.json().catch(() => ({}));
           setStatus(`Fehler: ${errData.error?.message || "Konnte nicht starten"}`, "error");
@@ -326,9 +310,6 @@
       }
     }
 
-    // ==========================================
-    // VOLLBILD-KAMERA SCANNER
-    // ==========================================
     async function openFullscreenScanner() {
       const overlay = document.getElementById("fullscreen-scanner");
       overlay.classList.remove("hidden");
@@ -338,9 +319,8 @@
       }
 
       const config = {
-        fps: 20,
-        qrbox: { width: 120, height: 120 }, // Kleiner, präziser Fokus
-        aspectRatio: window.innerHeight / window.innerWidth
+        fps: 20
+        // qrbox weggelassen: Scannt die gesamte Kamerafläche
       };
 
       try {
@@ -348,7 +328,6 @@
           { facingMode: "environment" },
           config,
           (decodedText) => {
-            // QR-Code erfolgreich gelesen
             closeFullscreenScanner();
             playTrack(decodedText);
           },
@@ -375,9 +354,6 @@
       }
     }
 
-    // ==========================================
-    // INITIALISIERUNG & EVENTS
-    // ==========================================
     document.getElementById("login-btn").addEventListener("click", redirectToSpotifyAuth);
     document.getElementById("start-scan-btn").addEventListener("click", openFullscreenScanner);
     document.getElementById("close-scanner-btn").addEventListener("click", closeFullscreenScanner);

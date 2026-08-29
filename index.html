@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Hitster Scanner</title>
-  <script src="https://unpkg.com/html5-qrcode"></script>
+  <!-- jsQR unterstützt weiße QR-Codes auf schwarzem Grund -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -40,7 +41,6 @@
       border-radius: 50px;
       cursor: pointer;
       margin: 10px 0;
-      transition: transform 0.1s ease, background-color 0.2s;
       width: 100%;
       max-width: 320px;
     }
@@ -70,13 +70,14 @@
 
     .status.error {
       color: #e22134;
+      font-weight: bold;
     }
 
     .hidden {
       display: none !important;
     }
 
-    /* Vollbild Scanner Overlay */
+    /* Vollbild-Scanner */
     #fullscreen-scanner {
       position: fixed;
       top: 0;
@@ -85,34 +86,21 @@
       height: 100vh;
       background-color: #000000;
       z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
     }
 
-    #reader {
-      width: 100% !important;
-      height: 100% !important;
-      position: absolute;
-      top: 0;
-      left: 0;
-      overflow: hidden;
-    }
-
-    #reader video {
-      width: 100% !important;
-      height: 100% !important;
-      object-fit: cover !important;
+    #video-stream {
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
     }
 
     #close-scanner-btn {
-      position: absolute;
-      top: 24px;
+      position: fixed;
+      top: 20px;
       right: 20px;
-      z-index: 10000;
-      background: rgba(0, 0, 0, 0.7);
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      z-index: 10001;
+      background: rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.4);
       color: white;
       padding: 10px 18px;
       border-radius: 20px;
@@ -120,16 +108,18 @@
       cursor: pointer;
     }
 
-    /* Großer Zielrahmen als visuelle Hilfe */
     .scan-guide-box {
-      position: absolute;
-      width: 280px;
-      height: 280px;
-      border: 2px solid rgba(29, 185, 84, 0.8);
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 260px;
+      height: 260px;
+      border: 3px solid #1db954;
       border-radius: 16px;
       pointer-events: none;
       z-index: 10000;
-      box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.35);
     }
   </style>
 </head>
@@ -158,10 +148,11 @@
     </button>
   </div>
 
-  <!-- Vollbild Scanner -->
+  <!-- Vollbild-Kamera -->
   <div id="fullscreen-scanner" class="hidden">
     <button id="close-scanner-btn">✕ Abbrechen</button>
-    <div id="reader"></div>
+    <video id="video-stream" playsinline></video>
+    <canvas id="qr-canvas" style="display: none;"></canvas>
     <div class="scan-guide-box"></div>
   </div>
 
@@ -170,14 +161,20 @@
     const REDIRECT_URI = "https://senfeistee.github.io/Song/";
     const SCOPES = ["user-modify-playback-state", "user-read-playback-state"];
 
-    let html5QrCode = null;
+    let currentStream = null;
+    let animationFrameId = null;
 
+    function setStatus(text, type = "") {
+      const el = document.getElementById("status-text");
+      el.className = `status ${type}`;
+      el.innerText = text;
+    }
+
+    // --- SPOTIFY PKCE AUTH ---
     function generateRandomString(length) {
       let text = "";
       const possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-      for (let i = 0; i < length; i++) {
-        text += possible.charAt(Math.floor(Math.random() * possible.length));
-      }
+      for (let i = 0; i < length; i++) text += possible.charAt(Math.floor(Math.random() * possible.length));
       return text;
     }
 
@@ -185,9 +182,7 @@
       const data = new TextEncoder().encode(codeVerifier);
       const digest = await window.crypto.subtle.digest("SHA-256", data);
       return btoa(String.fromCharCode.apply(null, [...new Uint8Array(digest)]))
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_")
-        .replace(/=+$/, "");
+        .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     }
 
     async function redirectToSpotifyAuth() {
@@ -224,18 +219,11 @@
       });
 
       const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error_description || "Token Exchange fehlgeschlagen");
-      }
+      if (!response.ok) throw new Error(data.error_description || "Token Exchange fehlgeschlagen");
       return data.access_token;
     }
 
-    function setStatus(text, type = "") {
-      const el = document.getElementById("status-text");
-      el.className = `status ${type}`;
-      el.innerText = text;
-    }
-
+    // --- SPOTIFY WIEDERGABE ---
     async function playTrack(rawText) {
       const token = localStorage.getItem("spotify_access_token");
       if (!token) {
@@ -250,7 +238,7 @@
         uri = "spotify:track:" + uri;
       }
 
-      setStatus("Suche Spotify-Gerät...");
+      setStatus("Suche aktives Gerät...");
 
       try {
         const devRes = await fetch("https://api.spotify.com/v1/me/player/devices", {
@@ -267,12 +255,12 @@
         const devices = devData.devices || [];
 
         if (devices.length === 0) {
-          setStatus("⚠️ Kein Spotify aktiv! Öffne kurz Spotify auf einem Gerät.", "error");
+          setStatus("⚠️ Kein Spotify aktiv! Öffne kurz Spotify auf deinem Handy/PC.", "error");
           return;
         }
 
         const activeDevice = devices.find(d => d.is_active) || devices[0];
-        setStatus(`Starte Track auf "${activeDevice.name}"...`);
+        setStatus(`Starte Song auf "${activeDevice.name}"...`);
 
         const playRes = await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${activeDevice.id}`, {
           method: "PUT",
@@ -287,7 +275,7 @@
           setStatus("🎵 Song wird abgespielt!", "success");
         } else {
           const errData = await playRes.json().catch(() => ({}));
-          setStatus(`Fehler: ${errData.error?.message || "Konnte nicht starten"}`, "error");
+          setStatus(`Fehler: ${errData.error?.message || "Konnte Song nicht starten"}`, "error");
         }
       } catch (err) {
         console.error(err);
@@ -310,38 +298,54 @@
       }
     }
 
+    // --- KAMERA-SCANNER (INVERTIERTE QR-CODES) ---
     async function openFullscreenScanner() {
       const overlay = document.getElementById("fullscreen-scanner");
+      const video = document.getElementById("video-stream");
+      const canvas = document.getElementById("qr-canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
       overlay.classList.remove("hidden");
 
-      if (!html5QrCode) {
-        html5QrCode = new Html5Qrcode("reader");
-      }
-
-      const config = {
-        fps: 20
-        // qrbox weggelassen: Scannt die gesamte Kamerafläche
-      };
-
       try {
-        await html5QrCode.start(
-          { facingMode: "environment" },
-          config,
-          (decodedText) => {
-            closeFullscreenScanner();
-            playTrack(decodedText);
-          },
-          () => { /* Suchmodus */ }
-        );
-      } catch (err) {
-        console.error("Scanner Error:", err);
-        closeFullscreenScanner();
+        currentStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        });
 
-        if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
-          setStatus("Kamerazugriff verweigert! Bitte in den Browser-Einstellungen erlauben.", "error");
-        } else {
-          setStatus(`Kamerafehler: ${err.message || "Nicht erreichbar"}`, "error");
+        video.srcObject = currentStream;
+        await video.play();
+
+        function scanFrame() {
+          if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+            // inversionAttempts: "both" erkennt weiße QR-Codes auf schwarzem Hintergrund
+            const code = jsQR(imageData.data, imageData.width, imageData.height, {
+              inversionAttempts: "both"
+            });
+
+            if (code && code.data) {
+              closeFullscreenScanner();
+              playTrack(code.data);
+              return;
+            }
+          }
+          animationFrameId = requestAnimationFrame(scanFrame);
         }
+
+        animationFrameId = requestAnimationFrame(scanFrame);
+      } catch (err) {
+        console.error("Kamerafehler:", err);
+        closeFullscreenScanner();
+        setStatus("Kamerazugriff nicht möglich oder verweigert.", "error");
       }
     }
 
@@ -349,16 +353,23 @@
       const overlay = document.getElementById("fullscreen-scanner");
       overlay.classList.add("hidden");
 
-      if (html5QrCode && html5QrCode.isScanning) {
-        html5QrCode.stop().catch(err => console.error("Stoppen fehlgeschlagen", err));
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+        currentStream = null;
       }
     }
 
+    // --- EVENT LISTENERS ---
     document.getElementById("login-btn").addEventListener("click", redirectToSpotifyAuth);
     document.getElementById("start-scan-btn").addEventListener("click", openFullscreenScanner);
     document.getElementById("close-scanner-btn").addEventListener("click", closeFullscreenScanner);
     document.getElementById("stop-music-btn").addEventListener("click", pauseTrack);
-    
+
     document.getElementById("logout-btn").addEventListener("click", () => {
       localStorage.clear();
       window.location.href = REDIRECT_URI;
@@ -371,9 +382,7 @@
       if (code) {
         try {
           const token = await getAccessToken(code);
-          if (token) {
-            localStorage.setItem("spotify_access_token", token);
-          }
+          if (token) localStorage.setItem("spotify_access_token", token);
         } catch (e) {
           console.error("Auth Error:", e);
         }

@@ -59,13 +59,11 @@
 
   <h1>Hitster Scanner</h1>
 
-  <!-- Login-Bereich -->
   <div id="login-section">
     <p>Verbinde dein Spotify-Konto, um Songs direkt abzuspielen.</p>
     <button id="login-btn" class="btn">Mit Spotify verbinden</button>
   </div>
 
-  <!-- Spiel- & Scanner-Bereich -->
   <div id="app-section" class="hidden">
     <div id="scanner-container">
       <div id="reader"></div>
@@ -156,7 +154,7 @@
 
       let uri = trackUriOrId.trim();
       if (!uri.startsWith("spotify:track:")) {
-        if (uri.includes("spotify.com/track/")) {
+        if (uri.includes("open.spotify.com/track/")) {
           uri = "spotify:track:" + uri.split("track/")[1].split("?")[0];
         } else {
           uri = "spotify:track:" + uri;
@@ -222,7 +220,7 @@
       }
     }
 
-    // --- QR SCANNER LOGIK (KOMPATIBEL & DISTANZ-BEGRENZT) ---
+    // --- QR SCANNER LOGIK (MIT ZOOM & KLEINEM BEREICH) ---
     async function startScanner() {
       const statusText = document.getElementById("status-text");
       const container = document.getElementById("scanner-container");
@@ -234,26 +232,65 @@
         html5QrCode = new Html5Qrcode("reader");
       }
 
+      // Scanner-Konfiguration: Kleinerer Scanbereich (110x110)
       const config = {
-        fps: 10,
-        // Kleine Box erzwingt Abstand, damit der Code nicht übersteht
-        qrbox: { width: 160, height: 160 },
+        fps: 15,
+        qrbox: { width: 110, height: 110 },
         aspectRatio: 1.0,
         experimentalFeatures: {
           useBarCodeDetectorIfSupported: false
         }
       };
 
+      // Kamera-Konfiguration: Rückkamera mit 2-fachem Zoom (kein Weitwinkel)
+      const cameraConfig = {
+        facingMode: { exact: "environment" },
+        advanced: [{ zoom: 2.0 }]
+      };
+
       try {
-        await html5QrCode.start(
-          { facingMode: "environment" },
-          config,
-          (decodedText) => {
-            stopScanner();
-            playTrack(decodedText);
-          },
-          () => { /* Sucht aktiv */ }
-        );
+        try {
+          // Versuch mit Zoom-Constraints
+          await html5QrCode.start(
+            cameraConfig,
+            config,
+            (decodedText) => {
+              stopScanner();
+              playTrack(decodedText);
+            },
+            () => { /* Sucht aktiv */ }
+          );
+        } catch (zoomErr) {
+          // Fallback für Browser/Geräte, die strict facingMode/zoom nicht unterstützen
+          console.warn("Zoom-Constraint nicht unterstützt, starte Standard-Rückkamera", zoomErr);
+          await html5QrCode.start(
+            { facingMode: "environment" },
+            config,
+            (decodedText) => {
+              stopScanner();
+              playTrack(decodedText);
+            },
+            () => { /* Sucht aktiv */ }
+          );
+        }
+
+        // Nachträgliches Anwenden des Zooms auf den laufenden Stream (falls unterstützt)
+        try {
+          const stream = html5QrCode.element?.querySelector('video')?.srcObject;
+          if (stream) {
+            const track = stream.getVideoTracks()[0];
+            const capabilities = track.getCapabilities?.() || {};
+            if (capabilities.zoom) {
+              const targetZoom = Math.min(2.0, capabilities.zoom.max || 2.0);
+              await track.applyConstraints({
+                advanced: [{ zoom: targetZoom }]
+              });
+            }
+          }
+        } catch (e) {
+          console.log("Track-Zoom konnte nicht manuell forciert werden:", e);
+        }
+
         isScanning = true;
       } catch (err) {
         console.error("Kamerafehler Details:", err);

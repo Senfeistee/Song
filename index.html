@@ -27,6 +27,14 @@
 
     h1 {
       font-size: 2rem;
+      margin-bottom: 12px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      color: #888;
+      font-size: 0.9rem;
       margin-bottom: 24px;
     }
 
@@ -42,10 +50,12 @@
       margin: 10px 0;
       width: 100%;
       max-width: 320px;
+      transition: transform 0.1s ease, background-color 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .btn:active {
-      transform: scale(0.98);
+      transform: scale(0.97);
     }
 
     .btn-secondary {
@@ -54,21 +64,26 @@
     }
 
     .status {
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       margin: 20px 0;
       min-height: 48px;
-      max-width: 320px;
+      max-width: 330px;
       line-height: 1.4;
       color: #b3b3b3;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
     }
 
     .status.success {
       color: #1db954;
+      background: rgba(29, 185, 84, 0.1);
       font-weight: bold;
     }
 
     .status.error {
-      color: #e22134;
+      color: #ff5566;
+      background: rgba(255, 85, 102, 0.1);
       font-weight: bold;
     }
 
@@ -94,7 +109,7 @@
 
     #close-scanner-btn {
       position: fixed;
-      top: 20px;
+      top: 25px;
       right: 20px;
       z-index: 10001;
       background: rgba(0, 0, 0, 0.75);
@@ -114,20 +129,39 @@
       width: 260px;
       height: 260px;
       border: 3px solid #1db954;
-      border-radius: 16px;
+      border-radius: 20px;
       pointer-events: none;
       z-index: 10000;
-      box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.5);
+    }
+
+    .scan-guide-box::after {
+      content: "Hitster QR-Code hier zentrieren";
+      position: absolute;
+      bottom: -35px;
+      left: 0;
+      width: 100%;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .db-badge {
+      font-size: 0.75rem;
+      color: #666;
+      margin-top: 15px;
     }
   </style>
 </head>
 <body>
 
   <h1>Hitster Scanner</h1>
+  <div class="subtitle">Eigene Karten & Original-Hits</div>
 
   <div id="login-section">
-    <p style="margin-bottom: 20px; color: #b3b3b3;">
-      Verbinde dein Spotify-Konto, um Songs direkt beim Scannen abzuspielen.
+    <p style="margin-bottom: 24px; color: #b3b3b3; max-width: 320px; line-height: 1.4;">
+      Verbinde dein Spotify-Konto, um Songs direkt beim Scannen auf deinem aktiven Gerät abzuspielen.
     </p>
     <button id="login-btn" class="btn">Mit Spotify verbinden</button>
   </div>
@@ -142,11 +176,13 @@
     <button id="logout-btn" class="btn btn-secondary" style="font-size: 0.85rem; padding: 10px 20px; margin-top: 30px; width: auto;">
       Abmelden / Neu verbinden
     </button>
+    <div id="db-status" class="db-badge">Datenbank: Wird geladen...</div>
   </div>
 
   <div id="fullscreen-scanner" class="hidden">
     <button id="close-scanner-btn">✕ Abbrechen</button>
-    <video id="video-stream" playsinline></video>
+    <!-- playsinline muted autoplay sind zwingend für iOS Safari & Android -->
+    <video id="video-stream" playsinline muted autoplay></video>
     <canvas id="qr-canvas" style="display: none;"></canvas>
     <div class="scan-guide-box"></div>
   </div>
@@ -156,8 +192,10 @@
     const REDIRECT_URI = "https://senfeistee.github.io/Song/";
     const SCOPES = ["user-modify-playback-state", "user-read-playback-state"];
 
+    let songDatabase = {};
     let currentStream = null;
     let animationFrameId = null;
+    let isProcessingScan = false;
     let nativeDetector = null;
 
     if ("BarcodeDetector" in window) {
@@ -165,6 +203,24 @@
         nativeDetector = new BarcodeDetector({ formats: ["qr_code"] });
       } catch (e) {
         nativeDetector = null;
+      }
+    }
+
+    // Datenbank songs.json laden (falls auf GitHub Pages vorhanden)
+    async function loadDatabase() {
+      const dbBadge = document.getElementById("db-status");
+      try {
+        const res = await fetch("songs.json?t=" + Date.now());
+        if (res.ok) {
+          songDatabase = await res.json();
+          const count = Object.keys(songDatabase).length;
+          if (dbBadge) dbBadge.innerText = `Datenbank: ${count} Songs geladen ✓`;
+          console.log(`Datenbank geladen: ${count} Einträge.`);
+        } else {
+          if (dbBadge) dbBadge.innerText = "Datenbank: Direkter Spotify-Modus";
+        }
+      } catch (e) {
+        if (dbBadge) dbBadge.innerText = "Datenbank: Direkter Spotify-Modus";
       }
     }
 
@@ -184,7 +240,7 @@
     async function generateCodeChallenge(codeVerifier) {
       const data = new TextEncoder().encode(codeVerifier);
       const digest = await window.crypto.subtle.digest("SHA-256", data);
-      return btoa(String.fromCharCode.apply(null, [...new Uint8Array(digest)]))
+      return btoa(String.fromCharCode(...new Uint8Array(digest)))
         .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     }
 
@@ -226,6 +282,42 @@
       return data.access_token;
     }
 
+    // Wandelt den gescannten Text (Eigene ID oder Spotify-Link) in ein Spotify-URI um
+    function resolveTrackUri(raw) {
+      let text = (raw || "").trim();
+      let songInfo = null;
+
+      // Fall 1: URL mit Parameter z. B. ?id=001
+      if (text.includes("?id=")) {
+        try {
+          const urlObj = new URL(text.startsWith("http") ? text : "http://dummy.de/" + text);
+          const id = urlObj.searchParams.get("id");
+          if (id && songDatabase[id]) {
+            songInfo = songDatabase[id];
+            text = songInfo.spotify_id || songInfo;
+          }
+        } catch (e) {}
+      }
+      // Fall 2: Direkte eigene ID aus songs.json (z. B. "001", "H001")
+      else if (songDatabase[text]) {
+        songInfo = songDatabase[text];
+        text = songInfo.spotify_id || songInfo;
+      }
+
+      // Fall 3: Ist text jetzt ein Spotify Link oder Track-ID?
+      if (text.includes("spotify.com/track/")) {
+        const id = text.split("track/")[1].split("?")[0];
+        return { uri: "spotify:track:" + id, songInfo };
+      } else if (text.startsWith("spotify:track:")) {
+        return { uri: text, songInfo };
+      } else if (/^[a-zA-Z0-9]{22}$/.test(text)) {
+        // Reine 22-stellige Spotify Track-ID
+        return { uri: "spotify:track:" + text, songInfo };
+      }
+
+      return null;
+    }
+
     async function playTrack(rawText) {
       const token = localStorage.getItem("spotify_access_token");
       if (!token) {
@@ -233,14 +325,13 @@
         return;
       }
 
-      let uri = rawText.trim();
-      if (uri.includes("spotify.com/track/")) {
-        uri = "spotify:track:" + uri.split("track/")[1].split("?")[0];
-      } else if (!uri.startsWith("spotify:track:")) {
-        uri = "spotify:track:" + uri;
+      const resolved = resolveTrackUri(rawText);
+      if (!resolved || !resolved.uri) {
+        setStatus(`Unbekannter Code: "${rawText}"`, "error");
+        return;
       }
 
-      setStatus("Suche aktives Gerät...");
+      setStatus("Suche aktives Spotify-Gerät...");
 
       try {
         const devRes = await fetch("https://api.spotify.com/v1/me/player/devices", {
@@ -257,7 +348,7 @@
         const devices = devData.devices || [];
 
         if (devices.length === 0) {
-          setStatus("⚠️ Kein Spotify aktiv! Öffne kurz Spotify auf deinem Handy/PC.", "error");
+          setStatus("⚠️ Kein Spotify aktiv! Öffne kurz die Spotify-App auf PC oder Handy.", "error");
           return;
         }
 
@@ -270,11 +361,15 @@
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ uris: [uri] }),
+          body: JSON.stringify({ uris: [resolved.uri] }),
         });
 
         if (playRes.ok || playRes.status === 204) {
-          setStatus("🎵 Song wird abgespielt!", "success");
+          if (resolved.songInfo && resolved.songInfo.title) {
+            setStatus(`🎵 ${resolved.songInfo.artist} – ${resolved.songInfo.title} (${resolved.songInfo.year})`, "success");
+          } else {
+            setStatus("🎵 Song wird abgespielt!", "success");
+          }
         } else {
           const errData = await playRes.json().catch(() => ({}));
           setStatus(`Fehler: ${errData.error?.message || "Konnte Song nicht starten"}`, "error");
@@ -300,7 +395,7 @@
       }
     }
 
-    // --- HARDWARE + MULTI-PASS SCANNER ENGINE ---
+    // --- HOCHPERFORMANTE CAMERA & SCAN ENGINE ---
     async function openFullscreenScanner() {
       const overlay = document.getElementById("fullscreen-scanner");
       const video = document.getElementById("video-stream");
@@ -308,28 +403,32 @@
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
       overlay.classList.remove("hidden");
+      isProcessingScan = false;
 
       try {
-        currentStream = await navigator.mediaDevices.getUserMedia({
+        const constraints = {
           video: {
             facingMode: { ideal: "environment" },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          }
-        });
+            width: { min: 640, ideal: 1280, max: 1920 },
+            height: { min: 480, ideal: 720, max: 1080 }
+          },
+          audio: false
+        };
 
+        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
         video.srcObject = currentStream;
         await video.play();
 
-        let frameCount = 0;
-
         async function scanLoop() {
-          if (video.readyState === video.HAVE_ENOUGH_DATA) {
-            // 1. Native Hardware Barcode Engine testen (iOS Safari 17+ / Android Chrome)
+          if (isProcessingScan) return;
+
+          if (video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth > 0) {
+            // 1. Schneller Hardware-Detector Versuch falls verfügbar
             if (nativeDetector) {
               try {
                 const barcodes = await nativeDetector.detect(video);
-                if (barcodes.length > 0) {
+                if (barcodes && barcodes.length > 0) {
+                  isProcessingScan = true;
                   closeFullscreenScanner();
                   playTrack(barcodes[0].rawValue);
                   return;
@@ -337,35 +436,33 @@
               } catch (e) {}
             }
 
-            // 2. jsQR Fallback mit manueller Bildinvertierung
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            // 2. JSQR Zentrumsausschnitt (Sehr schnell auf Android & iPhone)
+            const vW = video.videoWidth;
+            const vH = video.videoHeight;
+            const boxSize = Math.min(vW, vH) * 0.72;
+            const startX = (vW - boxSize) / 2;
+            const startY = (vH - boxSize) / 2;
 
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const data = imageData.data;
+            const scanSize = 400; // Optimal für Geschwindigkeit & QR-Auflösung
+            canvas.width = scanSize;
+            canvas.height = scanSize;
 
-            frameCount++;
-            
-            // Jeden 2. Frame Farben komplett invertieren (Weißer Hitster Code -> Standard Schwarz)
-            if (frameCount % 2 === 0) {
-              for (let i = 0; i < data.length; i += 4) {
-                data[i]     = 255 - data[i];     // Rot
-                data[i + 1] = 255 - data[i + 1]; // Grün
-                data[i + 2] = 255 - data[i + 2]; // Blau
-              }
-            }
+            ctx.drawImage(video, startX, startY, boxSize, boxSize, 0, 0, scanSize, scanSize);
+            const imgData = ctx.getImageData(0, 0, scanSize, scanSize);
 
-            const code = jsQR(data, imageData.width, imageData.height, {
-              inversionAttempts: "dontInvert"
+            // Erkennt automatisch Standard-QR und invertierte weiße Hitster-Codes
+            const code = jsQR(imgData.data, scanSize, scanSize, {
+              inversionAttempts: "attemptBoth"
             });
 
             if (code && code.data) {
+              isProcessingScan = true;
               closeFullscreenScanner();
               playTrack(code.data);
               return;
             }
           }
+
           animationFrameId = requestAnimationFrame(scanLoop);
         }
 
@@ -373,7 +470,7 @@
       } catch (err) {
         console.error("Kamerafehler:", err);
         closeFullscreenScanner();
-        setStatus("Kamerazugriff nicht möglich oder verweigert.", "error");
+        setStatus("Kamerazugriff verweigert oder nicht verfügbar. Prüfe bitte die Berechtigung.", "error");
       }
     }
 
@@ -403,8 +500,11 @@
     });
 
     async function init() {
+      await loadDatabase();
+
       const params = new URLSearchParams(window.location.search);
       const code = params.get("code");
+      const directId = params.get("id");
 
       if (code) {
         try {
@@ -420,6 +520,11 @@
       if (token) {
         document.getElementById("login-section").classList.add("hidden");
         document.getElementById("app-section").classList.remove("hidden");
+
+        // Falls die Seite mit ?id=001 geöffnet wurde (z.B. durch Handy-Kamera-Scan)
+        if (directId) {
+          playTrack(directId);
+        }
       }
     }
 

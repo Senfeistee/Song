@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>After Dark – Card Studio (A3 / A4 Duplex Sheet Export)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;700;900&family=Montserrat:wght@200;300;400;700;800;900&family=Outfit:wght@200;300;400;600;700;800;900&family=Space+Grotesk:wght@300;400;500;700&family=Syne:wght@700;800&family=Urbanist:wght@200;300;400;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #07090e;
+      --panel-bg: rgba(15, 18, 28, 0.94);
+      --panel-border: #1e2438;
+      --accent: #ff2a85;
+      --accent-glow: rgba(255, 42, 133, 0.5);
+      --challenge-accent: #f59e0b;
+      --challenge-glow: rgba(245, 158, 11, 0.5);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      background: rgba(10, 12, 18, 0.95);
+      border-bottom: 1px solid var(--panel-border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      backdrop-filter: blur(12px);
+    }
+    .logo-area { display: flex; align-items: center; gap: 12px; }
+    .logo-area h1 { font-size: 1.35rem; font-weight: 900; letter-spacing: 1px; }
+    .logo-area span { color: var(--accent); text-shadow: 0 0 12px var(--accent-glow); }
+    .badge {
+      background: rgba(255, 42, 133, 0.15);
+      border: 1px solid var(--accent);
+      color: #ff80bf;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .top-actions { display: flex; gap: 10px; align-items: center; }
+
+    .app-layout {
+      display: grid;
+      grid-template-columns: 460px 1fr;
+      height: calc(100vh - 65px);
+      overflow: hidden;
+    }
+
+    @media (max-width: 950px) {
+      .app-layout { grid-template-columns: 1fr; height: auto; overflow: visible; }
+    }
+
+    .sidebar {
+      background: var(--panel-bg);
+      border-right: 1px solid var(--panel-border);
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sidebar::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-thumb { background: #2a334d; border-radius: 3px; }
+
+    .tab-navigation {
+      display: flex;
+      background: #0d101a;
+      border: 1px solid #28324a;
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .main-tab-btn {
+      flex: 1;
+      padding: 10px 6px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .main-tab-btn i { font-size: 0.95rem; }
+    .main-tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .main-tab-btn.active-challenge {
+      background: #f59e0b;
+      color: #000;
+      box-shadow: 0 0 12px var(--challenge-glow);
+    }
+
+    .tab-content {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-title {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card {
+      background: rgba(23, 28, 44, 0.65);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .form-group:last-child { margin-bottom: 0; }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    input[type="text"], select, textarea {
+      background: #0d101a;
+      border: 1px solid #28324a;
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: #fff;
+      font-size: 0.85rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .preset-btn {
+      height: 36px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .preset-btn:hover { transform: scale(1.05); }
+    .preset-btn.active { border-color: #fff; box-shadow: 0 0 10px rgba(255,255,255,0.8); }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .slider-val {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--accent);
+      width: 42px;
+      text-align: right;
+    }
+
+    .seg-control {
+      display: flex;
+      background: #0d101a;
+      border: 1px solid #28324a;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .color-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #0d101a;
+      border: 1px solid #28324a;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+    input[type="color"] {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      background: none;
+    }
+
+    .theme-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .theme-pill {
+      padding: 6px 14px;
+      background: #121624;
+      border: 1px solid #2a334d;
+      border-radius: 18px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+    }
+    .theme-pill.active {
+      border-color: var(--accent);
+      color: #fff;
+      background: rgba(255, 42, 133, 0.18);
+    }
+    .theme-pill .remove-btn {
+      color: #ef4444;
+      cursor: pointer;
+      font-size: 0.75rem;
+    }
+
+    .icon-library-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .icon-lib-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0d101a;
+      border: 1px solid #28324a;
+      border-radius: 8px;
+      padding: 8px 4px;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+    .icon-lib-btn i { font-size: 1.1rem; margin-bottom: 2px; }
+    .icon-lib-btn span { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; }
+    .icon-lib-btn:hover { background: #1a2238; color: #fff; }
+    .icon-lib-btn.active {
+      background: rgba(255, 42, 133, 0.2);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .challenge-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #0d101a;
+      border: 1px solid #28324a;
+      border-radius: 8px;
+      padding: 6px;
+    }
+    .challenge-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #151a2a;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+    }
+    .challenge-item i.del {
+      color: #ef4444;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .btn {
+      padding: 10px 18px;
+      border-radius: 20px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      transition: all 0.2s;
+    }
+    .btn-secondary {
+      background: #1a2135;
+      color: #cbd5e1;
+      border: 1px solid #2f3b5c;
+    }
+    .btn-secondary:hover { background: #263150; color: #fff; }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #ff2a85 0%, #ff529a 100%);
+      color: #fff;
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 24px rgba(255, 42, 133, 0.8);
+    }
+
+    .preview-stage {
+      background: radial-gradient(circle at center, #121626 0%, #06070b 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      overflow: auto;
+    }
+
+    .canvas-container {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      background: #030407;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.08);
+      padding: 24px;
+      flex-wrap: wrap;
+    }
+    
+    .canvas-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    canvas {
+      max-height: calc(100vh - 250px);
+      max-width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+
+    .canvas-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .canvas-info-bar {
+      margin-top: 14px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+    
+    #csvDataPreview {
+      max-height: 280px;
+      overflow-y: auto;
+      background: #0d101a;
+      border: 1px solid #28324a;
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 0.75rem;
+    }
+    
+    #csvDataPreview table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    
+    #csvDataPreview th, #csvDataPreview td {
+      border: 1px solid #1e2438;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    #csvDataPreview th { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo-area">
+      <h1>AFTER <span>DARK</span></h1>
+      <div class="badge" id="formatHeaderBadge">Druckbogen Export</div>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-primary" id="downloadPdfBtn" onclick="exportPrintSheetsPDF()">
+        <i class="fa-solid fa-print"></i> Druckbögen exportieren
+      </button>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    
+    <aside class="sidebar">
+      
+      <!-- 0. DRUCKFORMAT -->
+      <div class="card" style="padding:10px 14px;">
+        <div class="section-title" style="margin-bottom:8px;"><i class="fa-solid fa-file-lines"></i> Bogen-Format</div>
+        <div class="seg-control">
+          <button class="seg-btn active" id="formatA3Btn" onclick="setPaperFormat('a3')">
+            <i class="fa-solid fa-sheet-plastic"></i> DIN A3 (4&times;6 = 24)
+          </button>
+          <button class="seg-btn" id="formatA4Btn" onclick="setPaperFormat('a4')">
+            <i class="fa-solid fa-file"></i> DIN A4 (3&times;4 = 12)
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. DREI HAUPT-REITER -->
+      <div class="tab-navigation">
+        <button class="main-tab-btn active" id="tabBtnSongs" onclick="switchMainTab('songs')">
+          <i class="fa-solid fa-music"></i> 1. Songs & Design
+        </button>
+        <button class="main-tab-btn" id="tabBtnChallenges" onclick="switchMainTab('challenges')">
+          <i class="fa-solid fa-fire"></i> 2. Challenges
+        </button>
+        <button class="main-tab-btn" id="tabBtnTable" onclick="switchMainTab('table')">
+          <i class="fa-solid fa-table-list"></i> 3. CSV Tabelle
+        </button>
+      </div>
+
+      <!-- ================= REITER 1: SONGS & DESIGN ================= -->
+      <div class="tab-content" id="tabSectionSongs">
+        
+        <!-- Song Test-Werte -->
+        <div class="card">
+          <div class="section-title"><i class="fa-solid fa-pen-to-square"></i> Song-Werte (Vorschau)</div>
+          <div class="form-group">
+            <label>Erscheinungsjahr (Fett):</label>
+            <input type="text" id="testYear" value="1956" oninput="renderApp()">
+          </div>
+          <div class="form-group">
+            <label>Künstler / Artist (Thin):</label>
+            <input type="text" id="testArtist" value="Screamin' Jay Hawkins" oninput="renderApp()">
+          </div>
+          <div class="form-group">
+            <label>Songtitel / Title (Regular):</label>
+            <input type="text" id="testTitle" value="I Put a Spell on You" oninput="renderApp()">
+          </div>
+          <div class="form-group">
+            <label>Spotify Song ID:</label>
+            <input type="text" id="testSpotifyId" value="0hK6LocP1Bn5CT7ElZ4bg2" oninput="loadTestQR()">
+          </div>
+        </div>
+
+        <!-- Vorderseiten Variationen -->
+        <div class="card">
+          <div class="section-title"><i class="fa-solid fa-palette"></i> Vorderseiten-Variationen</div>
+          
+          <div class="theme-list" id="themePillsContainer"></div>
+
+          <button class="btn btn-secondary" style="width:100%; margin-bottom: 12px;" onclick="addNewTheme()">
+            <i class="fa-solid fa-plus"></i> Neues Vorderseiten-Design
+          </button>
+
+          <label style="margin-bottom: 6px; display: block;">Preset für ausgewähltes Design:</label>
+          <div class="preset-grid" id="presetGrid"></div>
+
+          <div class="section-title" style="font-size:0.75rem; color:#cbd5e1; margin-top:10px;"><i class="fa-solid fa-sun"></i> Zentrierter Verlauf</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Zentrum Spotlight</label>
+              <div class="color-input-wrap">
+                <input type="color" id="fColor1" value="#6b439c" onchange="updateThemeFromInputs()">
+                <span id="fColor1Hex" style="font-size:0.75rem; color:#94a3b8;">#6b439c</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Außen Hintergrund</label>
+              <div class="color-input-wrap">
+                <input type="color" id="fColor2" value="#3d1c68" onchange="updateThemeFromInputs()">
+                <span id="fColor2Hex" style="font-size:0.75rem; color:#94a3b8;">#3d1c68</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="slider-row">
+              <label>Filmkörnung / Grain-Noise:</label>
+              <span class="slider-val" id="noiseVal">16%</span>
+            </div>
+            <input type="range" id="noiseSlider" min="0" max="60" step="2" value="16" oninput="renderApp()">
+          </div>
+        </div>
+
+        <!-- Einheitliches Rückseiten-Design -->
+        <div class="card">
+          <div class="section-title"><i class="fa-solid fa-moon"></i> Einheitliches Rückseiten-Design</div>
+          <p style="font-size:0.73rem; color:var(--text-muted); margin-bottom:10px;">
+            Gilt für die Rückseite aller Karten (Design 1 bis 100 sowie Challenges).
+          </p>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Zentrum Spotlight (Glow)</label>
+              <div class="color-input-wrap">
+                <input type="color" id="globalBColor1" value="#471435" onchange="updateGlobalBackFromInputs()">
+                <span id="globalBColor1Hex" style="font-size:0.75rem; color:#94a3b8;">#471435</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Außen Hintergrund</label>
+              <div class="color-input-wrap">
+                <input type="color" id="globalBColor2" value="#200516" onchange="updateGlobalBackFromInputs()">
+                <span id="globalBColor2Hex" style="font-size:0.75rem; color:#94a3b8;">#200516</span>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>QR-Glow Akzentfarbe:</label>
+            <div class="color-input-wrap">
+              <input type="color" id="glowColor" value="#ff2a85" onchange="renderApp()">
+              <span id="glowColorHex" style="font-size:0.75rem; color:#94a3b8;">#ff2a85</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Typografie & Globales Icon -->
+        <div class="card">
+          <div class="section-title"><i class="fa-solid fa-font"></i> Schrift & Globales Icon</div>
+          
+          <div class="form-group">
+            <label>Schriftart:</label>
+            <select id="fontFamily" onchange="renderApp()">
+               <option value="'Outfit', sans-serif">Outfit (Modern Clean)</option>
+               <option value="'Urbanist', sans-serif">Urbanist (Geometric)</option>
+               <option value="'Montserrat', sans-serif">Montserrat (Heavy Sans)</option>
+               <option value="'Space Grotesk', sans-serif">Space Grotesk (Tech)</option>
+               <option value="'Inter', sans-serif">Inter (Universal)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Schriftfarbe:</label>
+            <div class="color-input-wrap">
+              <input type="color" id="textColor" value="#ffffff" onchange="renderApp()">
+              <span id="textColorHex" style="font-size:0.75rem; color:#94a3b8;">#ffffff</span>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 8px;">
+            <label>Karten-Icon (oben links):</label>
+            <div class="icon-library-grid" id="iconLibraryGrid"></div>
+          </div>
+
+          <div class="form-group">
+            <label>Oder eigenes Icon hochladen:</label>
+            <input type="file" id="iconInput" accept="image/*" style="display: none;" onchange="handleIconUpload(event)">
+            <button class="btn btn-secondary" style="width:100%;" onclick="document.getElementById('iconInput').click()">
+              <i class="fa-solid fa-cloud-arrow-up"></i> Eigenes Bild / SVG hochladen...
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ================= REITER 2: CHALLENGE-KARTEN ================= -->
+      <div class="tab-content" id="tabSectionChallenges" style="display:none;">
+        
+        <div class="card">
+          <div class="section-title" style="color:#f59e0b;"><i class="fa-solid fa-fire"></i> Eigene Challenge-Karten</div>
+          <p style="font-size:0.73rem; color:var(--text-muted); margin-bottom:12px;">
+            Hier kannst du Challenge-Karten hinzufügen[cite: 6]. Deren Vorderseite nutzt das hier eingestellte Farbverlauf-Design.
+          </p>
+          
+          <div class="form-group">
+            <label>Fester Spotify Challenge Track / ID:</label>
+            <input type="text" id="challengeSpotifyTrack" value="https://open.spotify.com/intl-de/track/1IUH5qq3iPfz7jgafIaKbZ?si=6adbbb2fe6024553" onchange="loadChallengeQR(); renderApp();">
+          </div>
+
+          <!-- OPTION FÜR DEN FARBVERLAUF DER CHALLENGE-KARTE -->
+          <div class="section-title" style="font-size:0.75rem; color:#fbbf24; margin-top:10px;"><i class="fa-solid fa-sun"></i> Challenge Vorderseiten-Verlauf</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Zentrum Spotlight</label>
+              <div class="color-input-wrap">
+                <input type="color" id="chColor1" value="#d97706" onchange="renderApp()">
+                <span id="chColor1Hex" style="font-size:0.75rem; color:#94a3b8;">#d97706</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Außen Hintergrund</label>
+              <div class="color-input-wrap">
+                <input type="color" id="chColor2" value="#78350f" onchange="renderApp()">
+                <span id="chColor2Hex" style="font-size:0.75rem; color:#94a3b8;">#78350f</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 6px;">
+            <label>Challenge-Aufgabe / Text:</label>
+            <textarea id="chTextInput" rows="4" placeholder="Hier die Aufgabe eintragen, z. B.: Errate 3 Songs in Folge ohne Fehler!..." oninput="renderApp()"></textarea>
+          </div>
+          <button class="btn btn-secondary" style="width:100%; border-color:#f59e0b; color:#fbbf24; margin-top:4px;" onclick="addChallengeToList()">
+            <i class="fa-solid fa-plus"></i> Diese Challenge hinzufügen
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="section-title" style="color:#f59e0b;"><i class="fa-solid fa-list-check"></i> Angelegte Challenges</div>
+          <div class="challenge-list" id="challengeItemsContainer"></div>
+        </div>
+
+      </div>
+
+      <!-- ================= REITER 3: TABELLE / CSV ================= -->
+      <div class="tab-content" id="tabSectionTable" style="display:none;">
+        
+        <div class="card">
+          <div class="section-title"><i class="fa-solid fa-file-csv"></i> CSV Daten importieren</div>
+          <p style="font-size:0.73rem; color:var(--text-muted); margin-bottom:12px;">
+            Exportiere deine Google Sheets Tabelle als <b>.csv</b> und lade sie hier hoch.
+          </p>
+          <input type="file" id="csvInput" accept=".csv" style="display: none;" onchange="handleCSVUpload(event)">
+          <button class="btn btn-primary" style="width:100%;" onclick="document.getElementById('csvInput').click()">
+            <i class="fa-solid fa-file-import"></i> Google Sheets CSV-Datei laden...
+          </button>
+          <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 8px;">
+            Erwartete Spalten: <b>Artist</b>, <b>Year</b>, <b>Title</b>, <b>Spotify_ID</b> (optional: <b>Card_ID</b>)
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="section-title"><i class="fa-solid fa-database"></i> Song-Datenbank (songs.json auf GitHub)</div>
+          <p style="font-size:0.73rem; color:var(--text-muted); margin-bottom:12px;">
+            Jede Karte bekommt eine feste ID (z.&nbsp;B. <b>AD007</b>). Der QR-Code zeigt auf deine Seite + ID, die
+            <b>songs.json</b> sagt, welcher Song dazugehört. Beim PDF-Export werden neue Songs automatisch in die
+            songs.json in deinem GitHub-Repo eingetragen. Songs, die schon drin sind, behalten ihre ID.
+          </p>
+          <div class="form-group">
+            <label><input type="checkbox" id="useOwnQrIds" checked> Eigene QR-IDs verwenden (empfohlen)</label>
+          </div>
+          <div class="form-group">
+            <label>ID-Präfix (pro Kartenset, z.&nbsp;B. AD = After Dark):</label>
+            <input type="text" id="qrIdPrefix" value="AD" oninput="saveDbSettings()">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>GitHub-Benutzer:</label>
+              <input type="text" id="ghOwner" value="senfeistee" oninput="saveDbSettings()">
+            </div>
+            <div class="form-group">
+              <label>Repository:</label>
+              <input type="text" id="ghRepo" value="Song" oninput="saveDbSettings()">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Branch:</label>
+            <input type="text" id="ghBranch" value="main" oninput="saveDbSettings()">
+          </div>
+          <div class="form-group">
+            <label>GitHub-Token (nur in diesem Browser gespeichert):</label>
+            <input type="password" id="ghToken" placeholder="github_pat_..." autocomplete="off" oninput="saveDbSettings()">
+          </div>
+          <p style="font-size:0.7rem; color:var(--text-muted); margin-bottom:8px;">
+            Ohne Token wird die erweiterte songs.json nur heruntergeladen und du musst sie selbst hochladen.
+          </p>
+          <button class="btn" style="width:100%;" onclick="testDbConnection()">
+            <i class="fa-solid fa-plug"></i> Verbindung testen
+          </button>
+          <p id="dbStatus" style="font-size:0.72rem; margin-top:8px; color:var(--text-muted);"></p>
+        </div>
+
+        <div class="card">
+          <div class="section-title"><i class="fa-solid fa-table"></i> Geladene Song-Liste</div>
+          <div id="csvDataPreview">
+            <p style="color:var(--text-muted); text-align:center; padding:10px;">Noch keine CSV-Datei geladen.</p>
+          </div>
+        </div>
+
+      </div>
+
+    </aside>
+
+    <main class="preview-stage">
+      <div class="canvas-container">
+        <div class="canvas-wrapper">
+          <div class="canvas-label" id="frontPreviewLabel">Vorderseite</div>
+          <canvas id="frontCanvas" width="900" height="900"></canvas>
+        </div>
+        <div class="canvas-wrapper">
+          <div class="canvas-label" id="backPreviewLabel">Einheitliche Rückseite (Spotify QR)</div>
+          <canvas id="backCanvas" width="900" height="900"></canvas>
+        </div>
+      </div>
+
+      <div class="canvas-info-bar">
+        <span id="previewInfo"><i class="fa-solid fa-flask" style="color:var(--accent);"></i> Vorschau aktiv</span>
+        <span id="formatStatusInfo"><i class="fa-solid fa-layer-group" style="color:var(--accent);"></i> DIN A3 Bogen: 24 Karten pro Seite (4 &times; 6 Grid)</span>
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    let activeMainTab = 'songs';
+    let activeThemeIndex = 0;
+    let currentPaperFormat = 'a3';
+    
+    let selectedLibIcon = 'fa-music';
+    let uploadedIcon = null;
+    
+    let testQrImage = new Image();
+    let challengeQrImage = new Image();
+    let qrLoaded = false;
+    let challengeQrLoaded = false;
+    let csvData = [];
+
+    let challengeCardsList = [];
+
+    // Globales, einheitliches Rückseiten-Design
+    let globalBackTheme = {
+      b1: '#471435',
+      b2: '#200516',
+      b3: '#06000a'
+    };
+
+    const iconDatabase = [
+      { id: 'none', label: 'Keins', icon: 'fa-ban', unicode: '' },
+      { id: 'music', label: 'Musik', icon: 'fa-music', unicode: '\uf001' },
+      { id: 'record', label: 'Vinyl', icon: 'fa-compact-disc', unicode: '\uf51f' },
+      { id: 'tape', label: 'Tape', icon: 'fa-tape', unicode: '\uf8db' },
+      { id: 'headphones', label: 'Headset', icon: 'fa-headphones', unicode: '\uf025' },
+      { id: 'moon', label: 'Mond', icon: 'fa-moon', unicode: '\uf186' },
+      { id: 'star', label: 'Star', icon: 'fa-star', unicode: '\uf005' },
+      { id: 'fire', label: 'Fire', icon: 'fa-fire', unicode: '\uf06d' },
+      { id: 'bolt', label: 'Blitz', icon: 'fa-bolt', unicode: '\uf0e7' },
+      { id: 'heart', label: 'Herz', icon: 'fa-heart', unicode: '\uf004' },
+      { id: 'radio', label: 'Radio', icon: 'fa-radio', unicode: '\uf8d7' },
+      { id: 'gem', label: 'Juwel', icon: 'fa-gem', unicode: '\uf3a5' },
+      { id: 'skull', label: 'Skull', icon: 'fa-skull', unicode: '\uf54c' },
+      { id: 'guitar', label: 'Gitarre', icon: 'fa-guitar', unicode: '\uf7a6' }
+    ];
+
+    const gradientPresets = [
+      { name: 'After Dark Purple', f1: '#6b439c', f2: '#3d1c68' },
+      { name: 'Velvet Wine', f1: '#842044', f2: '#470b22' },
+      { name: 'Sunset Aura', f1: '#ff5e3a', f2: '#b8175c' },
+      { name: 'Deep Cosmic Blue', f1: '#3b82f6', f2: '#1d2a68' },
+      { name: 'Acid Lime Mirage', f1: '#84cc16', f2: '#065f46' },
+      { name: 'Cyber Aqua', f1: '#06b6d4', f2: '#0e7490' },
+      { name: 'Warm Copper', f1: '#f97316', f2: '#9a3412' },
+      { name: 'Violet Neon', f1: '#a855f7', f2: '#6b21a8' },
+      { name: 'Rose Quartz', f1: '#fb7185', f2: '#9f1239' },
+      { name: 'Dark Obsidian', f1: '#475569', f2: '#1e293b' }
+    ];
+
+    let themes = [
+      { name: 'Design 1', f1: '#6b439c', f2: '#3d1c68', f3: '#140529' },
+      { name: 'Design 2', f1: '#842044', f2: '#470b22', f3: '#18010a' }
+    ];
+
+    const fCanvas = document.getElementById('frontCanvas');
+    const fCtx = fCanvas.getContext('2d');
+    const bCanvas = document.getElementById('backCanvas');
+    const bCtx = bCanvas.getContext('2d');
+
+    function switchMainTab(tab) {
+      activeMainTab = tab;
+      
+      document.getElementById('tabBtnSongs').classList.toggle('active', tab === 'songs');
+      document.getElementById('tabBtnChallenges').classList.toggle('active-challenge', tab === 'challenges');
+      document.getElementById('tabBtnTable').classList.toggle('active', tab === 'table');
+
+      document.getElementById('tabSectionSongs').style.display = (tab === 'songs') ? 'flex' : 'none';
+      document.getElementById('tabSectionChallenges').style.display = (tab === 'challenges') ? 'flex' : 'none';
+      document.getElementById('tabSectionTable').style.display = (tab === 'table') ? 'flex' : 'none';
+
+      renderApp();
+    }
+
+    function initIconLibrary() {
+      const grid = document.getElementById('iconLibraryGrid');
+      grid.innerHTML = '';
+      iconDatabase.forEach(item => {
+        const btn = document.createElement('div');
+        btn.className = `icon-lib-btn ${item.icon === selectedLibIcon && !uploadedIcon ? 'active' : ''}`;
+        btn.innerHTML = `<i class="fa-solid ${item.icon}"></i><span>${item.label}</span>`;
+        btn.onclick = () => {
+          uploadedIcon = null;
+          selectedLibIcon = item.icon;
+          document.querySelectorAll('.icon-lib-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderApp();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function getCombinedCardList() {
+      let songs = [];
+      if (csvData.length > 0) {
+        songs = csvData.map(row => ({
+          artist: row['Artist'] || row['artist'] || row['Künstler'] || '',
+          year: row['Year'] || row['year'] || row['Jahr'] || '',
+          title: row['Title'] || row['title'] || row['Titel'] || '',
+          Spotify_ID: row['Spotify_ID'] || row['spotify_id'] || row['ID'] || row['URL'] || row['url'] || '',
+          Card_ID: (row['Card_ID'] || row['card_id'] || row['Karten_ID'] || '').toString().trim(),
+          isChallenge: false
+        }));
+      } else {
+        songs = [{
+          artist: document.getElementById('testArtist').value,
+          year: document.getElementById('testYear').value,
+          title: document.getElementById('testTitle').value,
+          Spotify_ID: document.getElementById('testSpotifyId').value,
+          isChallenge: false
+        }];
+      }
+
+      const combined = [...songs, ...challengeCardsList];
+      return combined.map((item, idx) => ({
+        ...item,
+        cardNr: (idx + 1).toString().padStart(3, '0')
+      }));
+    }
+
+    function renderChallengeListUI() {
+      const container = document.getElementById('challengeItemsContainer');
+      container.innerHTML = '';
+      if (challengeCardsList.length === 0) {
+        container.innerHTML = '<p style="font-size:0.72rem; color:var(--text-muted); text-align:center; padding:10px;">Noch keine Challenges angelegt.</p>';
+        return;
+      }
+      
+      const fullList = getCombinedCardList();
+      const challengesOnly = fullList.filter(c => c.isChallenge);
+
+      challengesOnly.forEach((c, idx) => {
+        const item = document.createElement('div');
+        item.className = 'challenge-item';
+        item.innerHTML = `
+          <div>
+            <b style="color:#f59e0b;">NR. ${c.cardNr}</b> &ndash; <span>${c.text}</span>
+          </div>
+          <i class="fa-solid fa-trash del" onclick="removeChallenge(${idx})"></i>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function addChallengeToList() {
+      const text = document.getElementById('chTextInput').value.trim();
+      if (!text) {
+        alert('Bitte gib einen Text für die Challenge ein!');
+        return;
+      }
+      
+      challengeCardsList.push({ type: 'challenge', text, isChallenge: true });
+      document.getElementById('chTextInput').value = '';
+      
+      renderChallengeListUI();
+      renderApp();
+    }
+
+    function removeChallenge(idx) {
+      challengeCardsList.splice(idx, 1);
+      renderChallengeListUI();
+      renderApp();
+    }
+
+    function setPaperFormat(format) {
+      currentPaperFormat = format;
+      document.getElementById('formatA3Btn').classList.toggle('active', format === 'a3');
+      document.getElementById('formatA4Btn').classList.toggle('active', format === 'a4');
+      
+      const badge = document.getElementById('formatHeaderBadge');
+      const statusInfo = document.getElementById('formatStatusInfo');
+      const downloadBtn = document.getElementById('downloadPdfBtn');
+      
+      if (format === 'a3') {
+        badge.innerText = 'A3 Bogen-Druck (4×6 Grid)';
+        statusInfo.innerHTML = '<i class="fa-solid fa-layer-group" style="color:var(--accent);"></i> DIN A3 Bogen: 24 Karten pro Seite (4 &times; 6 Grid)';
+        downloadBtn.innerHTML = '<i class="fa-solid fa-print"></i> DIN A3 Druckbögen (4&times;6 Duplex) exportieren';
+      } else {
+        badge.innerText = 'A4 Bogen-Druck (3×4 Grid)';
+        statusInfo.innerHTML = '<i class="fa-solid fa-layer-group" style="color:var(--accent);"></i> DIN A4 Bogen: 12 Karten pro Seite (3 &times; 4 Grid)';
+        downloadBtn.innerHTML = '<i class="fa-solid fa-print"></i> DIN A4 Druckbögen (3&times;4 Duplex) exportieren';
+      }
+    }
+
+    function initPresets() {
+      const grid = document.getElementById('presetGrid');
+      grid.innerHTML = '';
+      gradientPresets.forEach((p, idx) => {
+        const btn = document.createElement('div');
+        btn.className = `preset-btn ${idx === 0 ? 'active' : ''}`;
+        btn.title = p.name;
+        btn.style.background = `radial-gradient(circle at center, ${p.f1}, ${p.f2} 60%, #000)`;
+        btn.onclick = () => selectPreset(idx);
+        grid.appendChild(btn);
+      });
+      renderThemePills();
+      syncInputsWithActiveTheme();
+      syncGlobalBackInputs();
+      setPaperFormat('a3');
+      initIconLibrary();
+      renderChallengeListUI();
+    }
+
+    function renderThemePills() {
+      const container = document.getElementById('themePillsContainer');
+      container.innerHTML = '';
+      themes.forEach((t, idx) => {
+        const pill = document.createElement('div');
+        pill.className = `theme-pill ${idx === activeThemeIndex ? 'active' : ''}`;
+        pill.innerHTML = `
+          <span onclick="setActiveTheme(${idx})"><i class="fa-solid fa-palette"></i> ${t.name || 'Design ' + (idx+1)}</span>
+          ${themes.length > 1 ? `<i class="fa-solid fa-xmark remove-btn" onclick="removeTheme(${idx})"></i>` : ''}
+        `;
+        container.appendChild(pill);
+      });
+      document.getElementById('frontPreviewLabel').innerText = `Vorderseite (${themes[activeThemeIndex].name || 'Design ' + (activeThemeIndex+1)})`;
+    }
+
+    function setActiveTheme(idx) {
+      activeThemeIndex = idx;
+      renderThemePills();
+      syncInputsWithActiveTheme();
+      renderApp();
+    }
+
+    function addNewTheme() {
+      const preset = gradientPresets[themes.length % gradientPresets.length];
+      themes.push({
+        name: `Design ${themes.length + 1}`,
+        f1: preset.f1, f2: preset.f2, f3: '#0d0118'
+      });
+      setActiveTheme(themes.length - 1);
+    }
+
+    function removeTheme(idx) {
+      if (themes.length <= 1) return;
+      themes.splice(idx, 1);
+      if (activeThemeIndex >= themes.length) activeThemeIndex = themes.length - 1;
+      renderThemePills();
+      syncInputsWithActiveTheme();
+      renderApp();
+    }
+
+    function syncInputsWithActiveTheme() {
+      const cur = themes[activeThemeIndex];
+      document.getElementById('fColor1').value = cur.f1;
+      document.getElementById('fColor2').value = cur.f2;
+      document.getElementById('fColor1Hex').innerText = cur.f1;
+      document.getElementById('fColor2Hex').innerText = cur.f2;
+    }
+
+    function syncGlobalBackInputs() {
+      document.getElementById('globalBColor1').value = globalBackTheme.b1;
+      document.getElementById('globalBColor2').value = globalBackTheme.b2;
+      document.getElementById('globalBColor1Hex').innerText = globalBackTheme.b1;
+      document.getElementById('globalBColor2Hex').innerText = globalBackTheme.b2;
+      document.getElementById('glowColorHex').innerText = document.getElementById('glowColor').value;
+      document.getElementById('textColorHex').innerText = document.getElementById('textColor').value;
+    }
+
+    function updateGlobalBackFromInputs() {
+      globalBackTheme.b1 = document.getElementById('globalBColor1').value;
+      globalBackTheme.b2 = document.getElementById('globalBColor2').value;
+      document.getElementById('globalBColor1Hex').innerText = globalBackTheme.b1;
+      document.getElementById('globalBColor2Hex').innerText = globalBackTheme.b2;
+      renderApp();
+    }
+
+    function selectPreset(idx) {
+      const p = gradientPresets[idx];
+      const target = themes[activeThemeIndex];
+      target.f1 = p.f1; target.f2 = p.f2; target.f3 = '#0d0118';
+      
+      document.querySelectorAll('.preset-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      syncInputsWithActiveTheme();
+      renderApp();
+    }
+
+    function updateThemeFromInputs() {
+      const target = themes[activeThemeIndex];
+      target.f1 = document.getElementById('fColor1').value;
+      target.f2 = document.getElementById('fColor2').value;
+
+      document.getElementById('fColor1Hex').innerText = target.f1;
+      document.getElementById('fColor2Hex').innerText = target.f2;
+
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      renderApp();
+    }
+
+    function handleCSVUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        complete: function(results) {
+          csvData = results.data.filter(row => Object.values(row).some(v => v));
+          displayCSVPreview();
+          renderChallengeListUI();
+          renderApp();
+        }
+      });
+    }
+    
+    function displayCSVPreview() {
+      const preview = document.getElementById('csvDataPreview');
+      if (csvData.length === 0) {
+        preview.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:10px;">Noch keine CSV-Datei geladen.</p>';
+        return;
+      }
+      
+      let html = '<table><tr><th>Nr.</th>';
+      const headers = Object.keys(csvData[0]);
+      headers.forEach(h => html += `<th>${h}</th>`);
+      html += '</tr>';
+      
+      for (let i = 0; i < Math.min(12, csvData.length); i++) {
+        html += `<tr><td>${(i + 1).toString().padStart(3, '0')}</td>`;
+        headers.forEach(h => html += `<td>${csvData[i][h] || ''}</td>`);
+        html += '</tr>';
+      }
+      html += '</table>';
+      if (csvData.length > 12) html += `<p style="margin-top:6px; text-align:center; color:#94a3b8;">+ ${csvData.length - 12} weitere Songs (${csvData.length} gesamt)</p>`;
+      
+      preview.innerHTML = html;
+    }
+
+    function handleIconUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        uploadedIcon = new Image();
+        uploadedIcon.onload = () => {
+          document.querySelectorAll('.icon-lib-btn').forEach(b => b.classList.remove('active'));
+          renderApp();
+        };
+        uploadedIcon.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadTestQR() {
+      const sid = document.getElementById('testSpotifyId').value.trim();
+      const targetUrl = sid.startsWith('http') ? sid : 'https://open.spotify.com/track/' + sid;
+      const qrApiUrl = "https://quickchart.io/qr?" +
+        "text=" + encodeURIComponent(targetUrl) +
+        "&format=png&dark=ffffff&light=00000000&margin=0&size=600";
+
+      testQrImage = new Image();
+      testQrImage.crossOrigin = "anonymous";
+      testQrImage.onload = () => {
+        qrLoaded = true;
+        renderApp();
+      };
+      testQrImage.src = qrApiUrl;
+    }
+
+    function loadChallengeQR() {
+      const chUrl = document.getElementById('challengeSpotifyTrack').value.trim();
+      const qrApiUrl = "https://quickchart.io/qr?" +
+        "text=" + encodeURIComponent(chUrl) +
+        "&format=png&dark=ffffff&light=00000000&margin=0&size=600";
+
+      challengeQrImage = new Image();
+      challengeQrImage.crossOrigin = "anonymous";
+      challengeQrImage.onload = () => {
+        challengeQrLoaded = true;
+        renderApp();
+      };
+      challengeQrImage.src = qrApiUrl;
+    }
+
+    function drawSmoothMesh(ctx, w, h, col1, col2, col3) {
+      const baseGrad = ctx.createLinearGradient(0, 0, w, h);
+      baseGrad.addColorStop(0, col2);
+      baseGrad.addColorStop(1, col3 || '#07020d');
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      
+      const centerGlow = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.65);
+      centerGlow.addColorStop(0, col1);
+      centerGlow.addColorStop(0.55, col2);
+      centerGlow.addColorStop(1, 'transparent');
+      
+      ctx.fillStyle = centerGlow;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    function applyGrainNoise(ctx, w, h, opacity) {
+      const noiseCanvas = document.createElement('canvas');
+      const nSize = 250;
+      noiseCanvas.width = nSize;
+      noiseCanvas.height = nSize;
+      const nCtx = noiseCanvas.getContext('2d');
+      const imgData = nCtx.createImageData(nSize, nSize);
+      const data = imgData.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const val = Math.random() * 255;
+        data[i] = val;
+        data[i + 1] = val;
+        data[i + 2] = val;
+        data[i + 3] = 255;
+      }
+      nCtx.putImageData(imgData, 0, 0);
+
+      ctx.save();
+      ctx.globalAlpha = opacity * 0.5;
+      ctx.globalCompositeOperation = 'overlay';
+      const pat = ctx.createPattern(noiseCanvas, 'repeat');
+      ctx.fillStyle = pat;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    function drawBoundedText(ctx, text, centerX, targetY, maxW, maxH, startFontSize, fontWeight, fontFam) {
+      if (!text) return;
+      let fontSize = startFontSize;
+      let lines = [];
+      let lineHeight = fontSize * 1.15;
+
+      while (fontSize >= 18) {
+        ctx.font = `${fontWeight} ${fontSize}px ${fontFam}`;
+        lineHeight = fontSize * 1.15;
+        lines = [];
+        const words = text.split(' ');
+        let currentLine = '';
+
+        for (let i = 0; i < words.length; i++) {
+          let testLine = currentLine ? currentLine + ' ' + words[i] : words[i];
+          let testWidth = ctx.measureText(testLine).width;
+
+          if (testWidth > maxW) {
+            if (!currentLine) {
+              lines.push(words[i]);
+              currentLine = '';
+            } else {
+              lines.push(currentLine);
+              currentLine = words[i];
+            }
+          } else {
+            currentLine = testLine;
+          }
+        }
+        if (currentLine) lines.push(currentLine);
+
+        const totalHeight = lines.length * lineHeight;
+        const allFit = lines.every(l => ctx.measureText(l).width <= maxW);
+
+        if (totalHeight <= maxH && allFit) {
+          break;
+        }
+        fontSize -= 2;
+      }
+
+      ctx.save();
+      ctx.font = `${fontWeight} ${fontSize}px ${fontFam}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const totalH = lines.length * lineHeight;
+      const startY = targetY - (totalH / 2) + (lineHeight / 2);
+
+      lines.forEach((line, index) => {
+        ctx.fillText(line, centerX, startY + (index * lineHeight));
+      });
+      ctx.restore();
+    }
+
+    function drawLibIconOnCanvas(ctx, iconClass, x, y, size, color) {
+      const match = iconDatabase.find(item => item.icon === iconClass);
+      if (!match || !match.unicode) return;
+
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.75;
+      ctx.font = `900 ${size}px "Font Awesome 6 Free"`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(match.unicode, x + (size / 2), y + (size / 2));
+      ctx.restore();
+    }
+
+    // Karten-Renderer
+    function renderCard(ctx, side, data, themeObj, qrImg = null) {
+      const w = ctx.canvas.width;
+      const h = ctx.canvas.height;
+      const noiseIntensity = parseInt(document.getElementById('noiseSlider').value, 10) / 100;
+      
+      ctx.clearRect(0, 0, w, h);
+
+      const isChallenge = (data && data.isChallenge);
+
+      if (side === 'front') {
+        if (isChallenge) {
+          // Nimmt die separaten Farben für den Challenge-Verlauf
+          const c1 = document.getElementById('chColor1').value;
+          const c2 = document.getElementById('chColor2').value;
+          drawSmoothMesh(ctx, w, h, c1, c2, '#1f0d02');
+        } else {
+          drawSmoothMesh(ctx, w, h, themeObj.f1, themeObj.f2, themeObj.f3);
+        }
+      } else {
+        // Rückseite: Immer fest aus globalBackTheme
+        drawSmoothMesh(ctx, w, h, globalBackTheme.b1, globalBackTheme.b2, globalBackTheme.b3);
+      }
+      
+      if (noiseIntensity > 0) {
+        applyGrainNoise(ctx, w, h, noiseIntensity);
+      }
+
+      const fontFam = document.getElementById('fontFamily').value;
+      const textColor = document.getElementById('textColor').value;
+      const glowColor = document.getElementById('glowColor').value;
+
+      if (side === 'front') {
+        ctx.fillStyle = textColor;
+        
+        // Icon oben links
+        if (uploadedIcon && uploadedIcon.naturalWidth > 0) {
+          ctx.save();
+          ctx.globalAlpha = 0.70;
+          ctx.drawImage(uploadedIcon, 38, 38, 64, 64);
+          ctx.restore();
+        } else if (selectedLibIcon && selectedLibIcon !== 'fa-ban') {
+          drawLibIconOnCanvas(ctx, selectedLibIcon, 38, 38, 54, textColor);
+        }
+
+        if (isChallenge) {
+          // --- CHALLENGE FRONT ---
+          ctx.save();
+          ctx.fillStyle = textColor;
+          ctx.shadowColor = 'rgba(0,0,0,0.7)';
+          ctx.shadowBlur = 12;
+          drawBoundedText(ctx, data.text || 'Challenge-Aufgabe eingeben...', w / 2, h / 2, w - 160, h - 240, 68, '600', fontFam);
+          ctx.restore();
+
+          if (data.cardNr) {
+            ctx.save();
+            ctx.font = `700 24px ${fontFam}`;
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.fillText(`NR. ${data.cardNr}`, w - 35, h - 30);
+            ctx.restore();
+          }
+
+        } else {
+          // --- SONG FRONT ---
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.5)';
+          ctx.shadowBlur = 8;
+          drawBoundedText(ctx, data.artist || '', w / 2, 130, w - 160, 130, 68, '200', fontFam);
+          ctx.restore();
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.65)';
+          ctx.shadowBlur = 20;
+          drawBoundedText(ctx, data.year || '', w / 2, h / 2 + 6, w - 120, 270, 230, '900', fontFam);
+          ctx.restore();
+          
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.5)';
+          ctx.shadowBlur = 8;
+          drawBoundedText(ctx, data.title || '', w / 2, h - 115, w - 140, 150, 64, '400', fontFam);
+          ctx.restore();
+
+          if (data.cardNr) {
+            ctx.save();
+            ctx.font = `700 24px ${fontFam}`;
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.fillText(`NR. ${data.cardNr}`, w - 35, h - 30);
+            ctx.restore();
+          }
+        }
+
+      } else if (side === 'back') {
+        const qrToDraw = qrImg || (isChallenge ? (challengeQrLoaded ? challengeQrImage : null) : (qrLoaded ? testQrImage : null));
+        if (qrToDraw && qrToDraw.naturalWidth > 0) {
+          const qrSize = 380;
+          ctx.save();
+          ctx.shadowColor = glowColor;
+          ctx.shadowBlur = 28;
+          ctx.drawImage(qrToDraw, (w - qrSize) / 2, (h - qrSize) / 2, qrSize, qrSize);
+          ctx.restore();
+        }
+      }
+    }
+
+    function renderApp() {
+      document.getElementById('noiseVal').innerText = document.getElementById('noiseSlider').value + '%';
+      document.getElementById('glowColorHex').innerText = document.getElementById('glowColor').value;
+      document.getElementById('textColorHex').innerText = document.getElementById('textColor').value;
+      
+      const currentTheme = themes[activeThemeIndex];
+      const fullList = getCombinedCardList();
+      let activeData = {};
+      
+      const pInfo = document.getElementById('previewInfo');
+      
+      if (activeMainTab === 'challenges') {
+        const textVal = document.getElementById('chTextInput').value.trim() || 'Hier steht deine individuelle Challenge-Aufgabe!';
+        const challengeCard = fullList.find(c => c.isChallenge) || { text: textVal, isChallenge: true, cardNr: (fullList.length + 1).toString().padStart(3, '0') };
+        
+        activeData = { ...challengeCard, text: textVal || challengeCard.text };
+        document.getElementById('frontPreviewLabel').innerText = 'Vorderseite (Challenge Vorschau)';
+        pInfo.innerHTML = '<i class="fa-solid fa-fire" style="color:#f59e0b;"></i> Challenge-Vorschau aktiv';
+        renderCard(fCtx, 'front', activeData, currentTheme);
+        renderCard(bCtx, 'back', activeData, globalBackTheme, challengeQrImage);
+      } else {
+        const firstSong = fullList.find(c => !c.isChallenge) || fullList[0];
+        activeData = { ...firstSong };
+        
+        document.getElementById('frontPreviewLabel').innerText = `Vorderseite (${currentTheme.name})`;
+        pInfo.innerHTML = csvData.length > 0 
+          ? `<i class="fa-solid fa-check" style="color:#10b981;"></i> ${csvData.length} Songs + ${challengeCardsList.length} Challenges bereit` 
+          : '<i class="fa-solid fa-music" style="color:var(--accent);"></i> Song-Vorschau aktiv';
+        renderCard(fCtx, 'front', activeData, currentTheme);
+        renderCard(bCtx, 'back', activeData, globalBackTheme, testQrImage);
+      }
+    }
+
+    function fetchQRImage(url) {
+      return new Promise((resolve) => {
+        const qrApiUrl = "https://quickchart.io/qr?" +
+          "text=" + encodeURIComponent(url) +
+          "&format=png&dark=ffffff&light=00000000&margin=1&ecLevel=Q&size=600";
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = qrApiUrl;
+      });
+    }
+
+    // --- SONG-DATENBANK (songs.json) ---
+    const DB_SETTINGS = ['qrIdPrefix', 'ghOwner', 'ghRepo', 'ghBranch', 'ghToken'];
+
+    function saveDbSettings() {
+      DB_SETTINGS.forEach(id => localStorage.setItem('hits_' + id, document.getElementById(id).value.trim()));
+    }
+
+    function loadDbSettings() {
+      DB_SETTINGS.forEach(id => {
+        const v = localStorage.getItem('hits_' + id);
+        if (v !== null && v !== '') document.getElementById(id).value = v;
+      });
+    }
+
+    // Adresse der Scanner-Seite = Ordner über /karten/
+    function getSiteBaseUrl() {
+      if (location.hostname.endsWith('github.io')) {
+        return location.origin + location.pathname.replace(/karten\/(index\.html)?$/, '');
+      }
+      const owner = document.getElementById('ghOwner').value.trim();
+      const repo = document.getElementById('ghRepo').value.trim();
+      return `https://${owner.toLowerCase()}.github.io/${repo}/`;
+    }
+
+    function ghApiUrl() {
+      const owner = document.getElementById('ghOwner').value.trim();
+      const repo = document.getElementById('ghRepo').value.trim();
+      return `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/songs.json`;
+    }
+
+    function ghHeaders() {
+      return {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + document.getElementById('ghToken').value.trim(),
+        'X-GitHub-Api-Version': '2022-11-28'
+      };
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }
+
+    function base64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\s/g, ''));
+      return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+    }
+
+    // Lädt die aktuelle songs.json: per GitHub-API (mit Token) oder von der Webseite
+    async function loadSongDb() {
+      const token = document.getElementById('ghToken').value.trim();
+      if (token) {
+        const branch = document.getElementById('ghBranch').value.trim() || 'main';
+        const res = await fetch(ghApiUrl() + '?ref=' + encodeURIComponent(branch) + '&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' });
+        if (res.status === 404) return { data: {}, sha: null, viaApi: true };
+        if (!res.ok) throw new Error(`GitHub: songs.json konnte nicht geladen werden (${res.status}). Token/Repo prüfen.`);
+        const json = await res.json();
+        return { data: JSON.parse(base64ToUtf8(json.content) || '{}'), sha: json.sha, viaApi: true };
+      }
+      try {
+        const res = await fetch(getSiteBaseUrl() + 'songs.json?t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) return { data: await res.json(), sha: null, viaApi: false };
+      } catch (e) {}
+      return { data: {}, sha: null, viaApi: false };
+    }
+
+    // Vergibt eine feste ID: Card_ID aus CSV > bekannter Song (gleiche Spotify-ID, gleiches Präfix) > nächste freie Nummer
+    function assignCardId(data, item, spotifyId, prefix, isChallenge) {
+      const entry = isChallenge
+        ? { spotify_id: spotifyId, challenge: true }
+        : { spotify_id: spotifyId, artist: item.artist || '', title: item.title || '', year: item.year || '' };
+
+      const fixedId = (item.Card_ID || '').toString().trim().toUpperCase();
+      if (fixedId) {
+        const existing = data[fixedId];
+        if (existing && existing.spotify_id !== spotifyId) {
+          throw new Error(`Die ID ${fixedId} gehört in der songs.json schon zu einem anderen Song (${existing.artist || ''} – ${existing.title || existing.spotify_id}). Bitte andere Card_ID wählen.`);
+        }
+        if (existing) return { id: fixedId, changed: false };
+        data[fixedId] = entry;
+        return { id: fixedId, changed: true };
+      }
+
+      const known = Object.keys(data).find(k => k.startsWith(prefix) && /^\d+$/.test(k.slice(prefix.length)) && data[k] && data[k].spotify_id === spotifyId);
+      if (known) return { id: known, changed: false };
+
+      let max = 0;
+      Object.keys(data).forEach(k => {
+        const m = k.match(new RegExp('^' + prefix.replace(/[-]/g, '\\-') + '(\\d+)$'));
+        if (m) max = Math.max(max, parseInt(m[1], 10));
+      });
+      const newId = prefix + String(max + 1).padStart(3, '0');
+      data[newId] = entry;
+      return { id: newId, changed: true };
+    }
+
+    function sortDb(data) {
+      const out = {};
+      Object.keys(data).sort((a, b) => a.localeCompare(b, 'de', { numeric: true })).forEach(k => out[k] = data[k]);
+      return out;
+    }
+
+    function downloadSongsJson(text) {
+      const blob = new Blob([text], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'songs.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    async function saveSongDb(db) {
+      const text = JSON.stringify(sortDb(db.data), null, 2) + '\n';
+      const count = Object.keys(db.data).filter(k => !k.startsWith('_')).length;
+
+      if (!db.viaApi) {
+        downloadSongsJson(text);
+        alert(`PDF fertig. Kein GitHub-Token eingetragen: Die erweiterte songs.json (${count} Einträge) wurde heruntergeladen. Lade sie in dein Repo hoch (vorhandene ersetzen).`);
+        return;
+      }
+
+      const body = {
+        message: `Karten-Export: songs.json aktualisiert (${count} Einträge)`,
+        content: utf8ToBase64(text),
+        branch: document.getElementById('ghBranch').value.trim() || 'main'
+      };
+      if (db.sha) body.sha = db.sha;
+
+      const res = await fetch(ghApiUrl(), { method: 'PUT', headers: { ...ghHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!res.ok) {
+        downloadSongsJson(text);
+        const err = await res.json().catch(() => ({}));
+        alert(`Speichern auf GitHub fehlgeschlagen (${res.status}: ${err.message || ''}).\nDie songs.json wurde stattdessen heruntergeladen – bitte selbst hochladen, sonst funktionieren die neuen Karten nicht!`);
+        return;
+      }
+      alert(`Fertig! songs.json auf GitHub gespeichert (${count} Einträge). Nach ca. 1 Minute funktionieren die neuen Karten.`);
+    }
+
+    async function testDbConnection() {
+      saveDbSettings();
+      const el = document.getElementById('dbStatus');
+      el.style.color = 'var(--text-muted)';
+      el.textContent = 'Prüfe...';
+      try {
+        const token = document.getElementById('ghToken').value.trim();
+        if (token) {
+          const r = await fetch(ghApiUrl().replace(/\/contents\/songs\.json$/, ''), { headers: ghHeaders() });
+          if (!r.ok) throw new Error(`Repo nicht erreichbar (${r.status}) – Benutzer, Repo und Token prüfen.`);
+          const repo = await r.json();
+          if (repo.permissions && !repo.permissions.push) throw new Error('Token hat keine Schreibrechte (Contents: Read and write).');
+        }
+        const db = await loadSongDb();
+        const count = Object.keys(db.data).filter(k => !k.startsWith('_')).length;
+        el.style.color = '#10b981';
+        el.textContent = `OK – songs.json hat ${count} Einträge` + (db.viaApi ? ' (wird beim Export automatisch gespeichert).' : ' (ohne Token: nur Download).')
+          + ` QR-Ziel: ${getSiteBaseUrl()}?id=...`;
+      } catch (e) {
+        el.style.color = '#ef4444';
+        el.textContent = e.message;
+      }
+    }
+
+    loadDbSettings();
+
+    // --- DRUCKBOGEN ENGINE ---
+    async function exportPrintSheetsPDF() {
+      const listToExport = getCombinedCardList();
+      const challengeTrackUrl = document.getElementById('challengeSpotifyTrack').value.trim();
+      const useOwnIds = document.getElementById('useOwnQrIds').checked;
+      const qrBaseUrl = getSiteBaseUrl();
+      const qrIdPrefix = document.getElementById('qrIdPrefix').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      let db = null;
+      let dbChanged = false;
+
+      const btn = document.getElementById('downloadPdfBtn');
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+
+      try {
+        if (useOwnIds) {
+          if (!qrIdPrefix) throw new Error('Bitte ein ID-Präfix eingeben.');
+          btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Lade songs.json...';
+          db = await loadSongDb();
+        }
+        const { jsPDF } = window.jspdf;
+        const isA4 = (currentPaperFormat === 'a4');
+        
+        const formatName = isA4 ? 'a4' : 'a3';
+        const pageWidthMM = isA4 ? 210 : 297;
+        const pageHeightMM = isA4 ? 297 : 420;
+        const cols = isA4 ? 3 : 4;
+        const rows = isA4 ? 4 : 6;
+        const cardsPerPage = cols * rows;
+        const cardSizeMM = 65;
+
+        const startX = (pageWidthMM - (cols * cardSizeMM)) / 2;
+        const startY = (pageHeightMM - (rows * cardSizeMM)) / 2;
+
+        const doc = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: formatName,
+          compress: true
+        });
+
+        const tmpCanvas = document.createElement('canvas');
+        tmpCanvas.width = 900;
+        tmpCanvas.height = 900;
+        const tmpCtx = tmpCanvas.getContext('2d');
+
+        const totalSheets = Math.ceil(listToExport.length / cardsPerPage);
+
+        for (let sheet = 0; sheet < totalSheets; sheet++) {
+          const sheetStartIndex = sheet * cardsPerPage;
+          const sheetEndIndex = Math.min(sheetStartIndex + cardsPerPage, listToExport.length);
+
+          const frontImages = [];
+          const backImages = [];
+
+          for (let i = sheetStartIndex; i < sheetEndIndex; i++) {
+            const cardNum = i + 1;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Karte ${cardNum} von ${listToExport.length}...`;
+
+            const item = listToExport[i];
+            const isChallenge = Boolean(item.isChallenge);
+            const cardFrontTheme = themes[i % themes.length];
+
+            let targetUrl = '';
+            if (isChallenge) {
+              targetUrl = challengeTrackUrl;
+            } else {
+              const rawId = (item.Spotify_ID || '').toString().trim();
+              if (rawId.startsWith('http')) {
+                targetUrl = rawId;
+              } else if (rawId) {
+                targetUrl = 'https://open.spotify.com/track/' + rawId;
+              } else {
+                targetUrl = 'https://open.spotify.com/search/' + encodeURIComponent((item.artist || '') + ' ' + (item.title || ''));
+              }
+            }
+
+            // Eigene ID: QR zeigt auf die eigene Seite, songs.json leitet zur Spotify-ID weiter
+            if (useOwnIds) {
+              const trackMatch = targetUrl.match(/track\/([a-zA-Z0-9]{22})/);
+              if (trackMatch) {
+                const res = assignCardId(db.data, item, trackMatch[1], qrIdPrefix, isChallenge);
+                if (res.changed) dbChanged = true;
+                targetUrl = qrBaseUrl + '?id=' + encodeURIComponent(res.id);
+              } else {
+                console.warn('Keine Spotify-Track-ID für "' + (item.title || item.text || '') + '" – QR bleibt Spotify-Link.');
+              }
+            }
+
+            // Vorderseite rendern
+            renderCard(tmpCtx, 'front', item, cardFrontTheme);
+            frontImages.push(tmpCanvas.toDataURL('image/jpeg', 0.94));
+
+            // Rückseite rendern
+            const qrImg = await fetchQRImage(targetUrl);
+            renderCard(tmpCtx, 'back', item, globalBackTheme, qrImg);
+            backImages.push(tmpCanvas.toDataURL('image/jpeg', 0.94));
+          }
+
+          // --- 1. VORDERSEITE PLATZIEREN ---
+          if (sheet > 0) doc.addPage(formatName, 'portrait');
+
+          for (let idx = 0; idx < frontImages.length; idx++) {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            const x = startX + (col * cardSizeMM);
+            const y = startY + (row * cardSizeMM);
+
+            doc.addImage(frontImages[idx], 'JPEG', x, y, cardSizeMM, cardSizeMM, undefined, 'FAST');
+          }
+          drawCropMarks(doc, startX, startY, cols, rows, cardSizeMM);
+
+          // --- 2. RÜCKSEITE PLATZIEREN (Spalten horizontal spiegeln) ---
+          doc.addPage(formatName, 'portrait');
+
+          for (let idx = 0; idx < backImages.length; idx++) {
+            const origCol = idx % cols;
+            const row = Math.floor(idx / cols);
+            const mirroredCol = (cols - 1) - origCol;
+            const x = startX + (mirroredCol * cardSizeMM);
+            const y = startY + (row * cardSizeMM);
+
+            doc.addImage(backImages[idx], 'JPEG', x, y, cardSizeMM, cardSizeMM, undefined, 'FAST');
+          }
+          drawCropMarks(doc, startX, startY, cols, rows, cardSizeMM);
+        }
+
+        const outFileName = isA4 
+          ? 'after_dark_A4_duplex_druckbogen_3x4.pdf' 
+          : 'after_dark_A3_duplex_druckbogen_4x6.pdf';
+        
+        doc.save(outFileName);
+
+        if (useOwnIds && dbChanged) {
+          btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Speichere songs.json...';
+          await saveSongDb(db);
+        } else if (useOwnIds) {
+          alert('PDF fertig. Alle Songs waren schon in der songs.json – nichts zu speichern.');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Fehler beim Export: ' + err.message);
+      } finally {
+        btn.innerHTML = orig;
+        btn.disabled = false;
+      }
+    }
+
+    function drawCropMarks(doc, startX, startY, cols, rows, size) {
+      doc.setDrawColor(180, 180, 180);
+      doc.setLineWidth(0.15);
+      const markLen = 4;
+
+      for (let c = 0; c <= cols; c++) {
+        const x = startX + (c * size);
+        doc.line(x, startY - 2, x, startY - 2 - markLen);
+        doc.line(x, startY + (rows * size) + 2, x, startY + (rows * size) + 2 + markLen);
+      }
+
+      for (let r = 0; r <= rows; r++) {
+        const y = startY + (r * size);
+        doc.line(startX - 2, y, startX - 2 - markLen, y);
+        doc.line(startX + (cols * size) + 2, y, startX + (cols * size) + 2 + markLen, y);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initPresets();
+      loadTestQR();
+      loadChallengeQR();
+      document.fonts.ready.then(() => {
+        renderApp();
+      });
+    });
+  </script>
+</body>
+</html>

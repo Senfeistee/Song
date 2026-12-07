@@ -102,6 +102,10 @@
       font-size: 0.85rem; font-weight: 500;
     }
 
+    .btn-play { display: inline-block; text-decoration: none; font-size: 1.25rem; padding: 20px 36px; }
+    .hint { color: #888; font-size: 0.85rem; max-width: 320px; line-height: 1.4; margin: 14px auto 0; }
+    .mode-badge { font-size: 0.75rem; color: #1db954; margin-bottom: 10px; letter-spacing: 0.05em; text-transform: uppercase; }
+
     .db-badge { font-size: 0.75rem; color: #666; margin-top: 15px; }
   </style>
 </head>
@@ -115,17 +119,20 @@
       Verbinde dein Spotify-Konto, um Songs direkt beim Scannen auf deinem aktiven Gerät abzuspielen.
     </p>
     <button id="login-btn" class="btn">Mit Spotify verbinden</button>
-    <!-- Notfall: Karte wurde mit der Handy-Kamera geöffnet, aber kein Login möglich -->
-    <div id="fallback-box" class="hidden" style="margin-top: 20px;">
-      <p style="color:#888; font-size:0.85rem; max-width:320px; line-height:1.4; margin: 0 auto 6px;">
-        Kein Spotify-Login möglich? Song direkt in der Spotify-App öffnen (dort ist der Titel sichtbar).
-      </p>
-      <a id="fallback-link" class="btn btn-secondary" href="#">In Spotify öffnen</a>
-    </div>
+    <br />
+    <button id="nologin-btn" class="btn btn-secondary">Ohne Login spielen</button>
+    <p class="hint">
+      <b>Ohne Login</b> funktioniert auf jedem Handy mit Spotify-App, auch mit dem kostenlosen Konto.
+      Der Song öffnet sich in der Spotify-App – dort sind Titel und Cover sichtbar, also Handy umdrehen!
+    </p>
   </div>
 
   <div id="app-section" class="hidden">
+    <div class="mode-badge" id="mode-badge"></div>
     <div class="status" id="status-text">Bereit zum Scannen</div>
+
+    <a id="open-app-btn" class="btn btn-play hidden" href="#" target="_blank" rel="noopener">▶ In Spotify abspielen</a>
+    <p id="open-app-hint" class="hint hidden">Titel und Cover nicht anschauen – Handy umdrehen! Danach zurück in den Browser wechseln.</p>
 
     <div id="reveal-box" class="reveal hidden"></div>
     <button id="reveal-btn" class="btn btn-secondary btn-small hidden">Auflösen</button>
@@ -135,7 +142,7 @@
     <button id="stop-music-btn" class="btn btn-secondary">Musik pausieren</button>
     <br />
     <button id="logout-btn" class="btn btn-secondary btn-small" style="margin-top: 30px;">
-      Abmelden / Neu verbinden
+      Abmelden / Modus wechseln
     </button>
     <div id="db-status" class="db-badge">Datenbank: Wird geladen...</div>
   </div>
@@ -168,6 +175,32 @@
     let isProcessingScan = false;
     let nativeDetector = null;
     let lastSongInfo = null;
+
+    // Modus: "spotify" (eingeloggt, Abspielen über die API) oder "nologin" (Song in der Spotify-App öffnen)
+    function isNoLoginMode() {
+      return localStorage.getItem("hits_mode") === "nologin" && !localStorage.getItem("spotify_access_token");
+    }
+
+    function showOpenInApp(trackId, label) {
+      const btn = document.getElementById("open-app-btn");
+      btn.href = "https://open.spotify.com/track/" + trackId;
+      btn.textContent = label || "▶ In Spotify abspielen";
+      btn.classList.remove("hidden");
+      document.getElementById("open-app-hint").classList.remove("hidden");
+    }
+
+    function hideOpenInApp() {
+      document.getElementById("open-app-btn").classList.add("hidden");
+      document.getElementById("open-app-hint").classList.add("hidden");
+    }
+
+    function showApp() {
+      document.getElementById("login-section").classList.add("hidden");
+      document.getElementById("app-section").classList.remove("hidden");
+      const noLogin = isNoLoginMode();
+      document.getElementById("stop-music-btn").classList.toggle("hidden", noLogin);
+      document.getElementById("mode-badge").textContent = noLogin ? "Modus: ohne Login" : "Modus: Spotify verbunden";
+    }
 
     if ("BarcodeDetector" in window) {
       try {
@@ -393,11 +426,7 @@
 
     // ---------- Abspielen ----------
     async function playTrack(rawText) {
-      if (!localStorage.getItem("spotify_access_token")) {
-        setStatus("Nicht angemeldet.", "error");
-        return;
-      }
-
+      hideOpenInApp();
       const resolved = resolveTrackUri(rawText);
       if (!resolved) {
         setStatus(`Unbekannter Code: "${rawText}"`, "error");
@@ -405,6 +434,14 @@
       }
       if (resolved.error) {
         setStatus(resolved.error, "error");
+        return;
+      }
+
+      // Ohne Login: Browser dürfen eine App nur nach einem Tipp öffnen -> großer Abspiel-Knopf
+      if (isNoLoginMode() || !localStorage.getItem("spotify_access_token")) {
+        setStatus("Karte erkannt ✓", "success");
+        showOpenInApp(resolved.trackId);
+        showRevealButton(resolved.songInfo);
         return;
       }
 
@@ -416,6 +453,7 @@
         if (!devRes.ok) {
           const err = await devRes.json().catch(() => ({}));
           setStatus(explainSpotifyError(devRes.status, err.error?.message), "error");
+          showOpenInApp(resolved.trackId, "Stattdessen in Spotify-App öffnen");
           return;
         }
 
@@ -440,10 +478,14 @@
         } else {
           const err = await playRes.json().catch(() => ({}));
           setStatus(explainSpotifyError(playRes.status, err.error?.message), "error");
+          showOpenInApp(resolved.trackId, "Stattdessen in Spotify-App öffnen");
         }
       } catch (err) {
         console.error(err);
-        if (err.message !== "Sitzung abgelaufen") setStatus("Verbindungsfehler zu Spotify.", "error");
+        if (err.message !== "Sitzung abgelaufen") {
+          setStatus("Verbindungsfehler zu Spotify.", "error");
+          showOpenInApp(resolved.trackId, "Stattdessen in Spotify-App öffnen");
+        }
       }
     }
 
@@ -572,7 +614,20 @@
       }
     }
 
-    document.getElementById("login-btn").addEventListener("click", redirectToSpotifyAuth);
+    document.getElementById("login-btn").addEventListener("click", () => {
+      localStorage.setItem("hits_mode", "spotify");
+      redirectToSpotifyAuth();
+    });
+    document.getElementById("nologin-btn").addEventListener("click", () => {
+      localStorage.setItem("hits_mode", "nologin");
+      showApp();
+      const pending = localStorage.getItem("pending_id");
+      if (pending) {
+        localStorage.removeItem("pending_id");
+        playTrack(pending);
+      }
+    });
+    document.getElementById("start-scan-btn").addEventListener("click", hideOpenInApp);
     document.getElementById("start-scan-btn").addEventListener("click", openFullscreenScanner);
     document.getElementById("close-scanner-btn").addEventListener("click", closeFullscreenScanner);
     document.getElementById("stop-music-btn").addEventListener("click", pauseTrack);
@@ -603,21 +658,15 @@
       }
       if (code || directId) window.history.replaceState({}, document.title, window.location.pathname);
 
-      if (localStorage.getItem("spotify_access_token")) {
-        document.getElementById("login-section").classList.add("hidden");
-        document.getElementById("app-section").classList.remove("hidden");
+      if (localStorage.getItem("spotify_access_token") || isNoLoginMode()) {
+        showApp();
         if (directId) {
           localStorage.removeItem("pending_id");
           playTrack(directId);
         }
-      } else if (directId) {
-        // Notfall-Link anbieten
-        const resolved = resolveTrackUri(directId);
-        if (resolved && resolved.trackId) {
-          document.getElementById("fallback-link").href = "https://open.spotify.com/track/" + resolved.trackId;
-          document.getElementById("fallback-box").classList.remove("hidden");
-        }
       }
+      // sonst: Login-Seite; eine per Handy-Kamera gescannte Karte wartet in pending_id,
+      // bis "Mit Spotify verbinden" oder "Ohne Login spielen" gewählt wurde.
     }
 
     init();

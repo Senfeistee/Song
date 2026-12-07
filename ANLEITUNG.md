@@ -23,6 +23,18 @@ Alles läuft auf GitHub Pages:
 4. **Spotify:** Im [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) unter
    *User Management* alle Spotify-Konten eintragen, die abspielen sollen (max. 5). Der App-Besitzer braucht Premium.
 
+## Spielen ohne Login
+
+Auf der Scanner-Seite **„Ohne Login spielen“** wählen. Das geht auf jedem Handy mit Spotify-App,
+auch mit dem kostenlosen Konto, und braucht keinen Eintrag im Developer Dashboard.
+Nach dem Scan auf **„▶ In Spotify abspielen“** tippen – der Song öffnet sich in der Spotify-App.
+Dort sind Titel und Cover sichtbar, also Handy umdrehen. Danach zurück in den Browser und
+**„Auflösen“** bzw. **„Nächstes Lied scannen“**. Der Modus bleibt gespeichert; wechseln über
+*Abmelden / Modus wechseln*.
+
+Im verbundenen Modus erscheint bei Spotify-Fehlern (z. B. Konto nicht freigeschaltet) automatisch
+der Knopf *Stattdessen in Spotify-App öffnen*.
+
 ## Neue Karten erstellen
 
 1. CSV mit den Spalten `Artist`, `Year`, `Title`, `Spotify_ID` im Karten-Studio laden.

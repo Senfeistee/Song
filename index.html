@@ -2,75 +2,176 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0a12" />
   <title>Hitster Scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
+    :root {
+      --bg: #0c0a12;
+      --green: #1ed760;
+      --lime: #cdf564;
+      --pink: #ff4b8b;
+      --violet: #7c5cff;
+      --orange: #ff8a3d;
+      --blue: #3d7bff;
+      --text: #ffffff;
+      --muted: rgba(255, 255, 255, 0.62);
+      --glass: rgba(255, 255, 255, 0.08);
+      --glass-line: rgba(255, 255, 255, 0.14);
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html { background: var(--bg); }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #121212;
-      color: #ffffff;
+      font-family: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: max(28px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
       text-align: center;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
-    h1 { font-size: 2rem; margin-bottom: 12px; font-weight: 800; letter-spacing: -0.5px; }
-    .subtitle { color: #888; font-size: 0.9rem; margin-bottom: 24px; }
+    /* ---------- Hintergrund: Farbflächen + schwebende Musik-Objekte ---------- */
+    .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .blob {
+      position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0.55;
+      animation: drift 22s ease-in-out infinite alternate;
+    }
+    .blob.b1 { width: 70vmax; height: 70vmax; background: var(--violet); top: -30vmax; left: -25vmax; }
+    .blob.b2 { width: 55vmax; height: 55vmax; background: var(--pink); bottom: -25vmax; right: -20vmax; animation-delay: -7s; }
+    .blob.b3 { width: 40vmax; height: 40vmax; background: var(--green); bottom: -18vmax; left: -15vmax; opacity: 0.35; animation-delay: -13s; }
+    @keyframes drift {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(6vmax, 4vmax) scale(1.12); }
+    }
+    .grain {
+      position: absolute; inset: 0; opacity: 0.08; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .floater {
+      position: absolute; bottom: -120px; will-change: transform;
+      animation: rise linear infinite;
+    }
+    .floater svg { display: block; width: 100%; height: 100%; animation: sway ease-in-out infinite alternate; animation-duration: inherit; }
+    @keyframes rise {
+      from { transform: translateY(0) rotate(0deg); }
+      to   { transform: translateY(calc(-100vh - 240px)) rotate(var(--spin, 180deg)); }
+    }
+    @keyframes sway {
+      from { transform: translateX(-18px); }
+      to   { transform: translateX(18px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .blob, .floater, .floater svg { animation: none !important; }
+      .floater { bottom: auto; }
+    }
 
+    main { position: relative; z-index: 1; width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; }
+
+    /* ---------- Typo ---------- */
+    .eyebrow {
+      display: inline-block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+      padding: 7px 14px; border-radius: 999px; background: var(--lime); color: #111; margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(2.6rem, 13vw, 3.6rem); line-height: 0.92; font-weight: 900; letter-spacing: -0.045em;
+      margin-bottom: 14px;
+    }
+    h1 .hl { color: var(--lime); }
+    .subtitle { color: var(--muted); font-size: 1rem; font-weight: 500; margin-bottom: 28px; }
+
+    /* ---------- Buttons ---------- */
     .btn {
-      background-color: #1db954;
-      color: #000000;
-      font-size: 1.15rem;
-      font-weight: 700;
+      background: var(--green);
+      color: #000;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
       border: none;
-      padding: 16px 32px;
-      border-radius: 50px;
+      padding: 17px 30px;
+      border-radius: 999px;
       cursor: pointer;
-      margin: 10px 0;
+      margin: 7px 0;
       width: 100%;
-      max-width: 320px;
-      transition: transform 0.1s ease, background-color 0.2s ease;
+      max-width: 340px;
+      transition: transform 0.12s ease, filter 0.2s ease;
       -webkit-tap-highlight-color: transparent;
       text-decoration: none;
       display: inline-block;
     }
-    .btn:active { transform: scale(0.97); }
-    .btn-secondary { background-color: #282828; color: #ffffff; }
-    .btn-small { font-size: 0.85rem; padding: 10px 20px; width: auto; }
-
-    .status {
-      font-size: 1.05rem;
-      margin: 20px 0;
-      min-height: 48px;
-      max-width: 330px;
-      line-height: 1.4;
-      color: #b3b3b3;
-      padding: 10px 16px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.05);
+    .btn:active { transform: scale(0.96); }
+    .btn:hover { filter: brightness(1.06); }
+    .btn-secondary {
+      background: var(--glass); color: var(--text);
+      border: 1px solid var(--glass-line);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     }
-    .status.success { color: #1db954; background: rgba(29, 185, 84, 0.1); font-weight: bold; }
-    .status.error { color: #ff5566; background: rgba(255, 85, 102, 0.1); font-weight: bold; }
+    .btn-small { font-size: 0.85rem; padding: 11px 20px; width: auto; font-weight: 700; }
+    .btn-play {
+      background: var(--lime); color: #111; font-size: 1.35rem; font-weight: 900; padding: 22px 30px;
+      box-shadow: 0 12px 40px rgba(205, 245, 100, 0.35);
+    }
+
+    /* ---------- Karten / Status ---------- */
+    .panel {
+      width: 100%; padding: 22px 18px; border-radius: 28px;
+      background: var(--glass); border: 1px solid var(--glass-line);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      margin-bottom: 14px;
+    }
+    .status {
+      font-size: 1.05rem; font-weight: 700;
+      margin: 0 auto 14px;
+      min-height: 52px;
+      line-height: 1.35;
+      color: var(--text);
+      padding: 14px 18px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.07);
+      width: 100%;
+    }
+    .status.success { color: #111; background: var(--green); }
+    .status.error { color: #fff; background: #e22a4f; }
 
     .reveal {
-      max-width: 330px;
-      margin: 0 auto 10px;
-      padding: 14px 16px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.08);
-      line-height: 1.4;
+      width: 100%;
+      margin: 4px auto 10px;
+      padding: 18px 16px 20px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, var(--pink), var(--orange));
+      color: #111;
+      line-height: 1.3;
+      font-weight: 700;
+      font-size: 1.05rem;
+      animation: pop 0.35s cubic-bezier(.2,1.4,.4,1);
     }
-    .reveal .year { font-size: 2.4rem; font-weight: 800; color: #1db954; }
+    .reveal .year { font-size: 3.6rem; font-weight: 900; letter-spacing: -0.05em; line-height: 1; margin-bottom: 6px; }
+    @keyframes pop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
     .hidden { display: none !important; }
 
+    .hint { color: var(--muted); font-size: 0.88rem; max-width: 330px; line-height: 1.45; margin: 16px auto 0; }
+    .hint b { color: var(--text); }
+    .mode-badge {
+      font-size: 0.7rem; font-weight: 800; color: #111; background: var(--green);
+      padding: 6px 12px; border-radius: 999px; margin-bottom: 16px; letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    .db-badge { font-size: 0.75rem; color: var(--muted); margin-top: 14px; }
+
+    /* ---------- Scanner ---------- */
     #fullscreen-scanner {
       position: fixed; top: 0; left: 0;
       width: 100vw; height: 100vh;
@@ -80,71 +181,103 @@
     #video-stream { width: 100vw; height: 100vh; object-fit: cover; }
 
     #close-scanner-btn {
-      position: fixed; top: 25px; right: 20px; z-index: 10001;
-      background: rgba(0, 0, 0, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.4);
-      color: white; padding: 10px 18px; border-radius: 20px;
-      font-weight: bold; cursor: pointer;
+      position: fixed; top: max(22px, env(safe-area-inset-top)); right: 18px; z-index: 10001;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: white; padding: 10px 18px; border-radius: 999px;
+      font-family: inherit; font-weight: 800; cursor: pointer;
     }
 
     .scan-guide-box {
       position: fixed; top: 50%; left: 50%;
       transform: translate(-50%, -50%);
       width: 260px; height: 260px;
-      border: 3px solid #1db954; border-radius: 20px;
+      border: 4px solid var(--lime); border-radius: 28px;
       pointer-events: none; z-index: 10000;
-      box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 0 0 4000px rgba(12, 10, 18, 0.55);
     }
     .scan-guide-box::after {
       content: "QR-Code hier zentrieren";
-      position: absolute; bottom: -35px; left: 0; width: 100%;
-      text-align: center; color: rgba(255, 255, 255, 0.75);
-      font-size: 0.85rem; font-weight: 500;
+      position: absolute; bottom: -40px; left: 0; width: 100%;
+      text-align: center; color: #fff;
+      font-size: 0.9rem; font-weight: 800;
     }
 
-    .btn-play { display: inline-block; text-decoration: none; font-size: 1.25rem; padding: 20px 36px; }
-    .hint { color: #888; font-size: 0.85rem; max-width: 320px; line-height: 1.4; margin: 14px auto 0; }
-    .mode-badge { font-size: 0.75rem; color: #1db954; margin-bottom: 10px; letter-spacing: 0.05em; text-transform: uppercase; }
-
-    .db-badge { font-size: 0.75rem; color: #666; margin-top: 15px; }
+    /* ---------- Countdown ---------- */
+    #countdown {
+      position: fixed; inset: 0; z-index: 9000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      background: linear-gradient(160deg, var(--violet), var(--pink) 55%, var(--orange));
+      color: #111;
+    }
+    #countdown-num {
+      font-size: 42vmin; font-weight: 900; line-height: 0.85; letter-spacing: -0.06em; color: #111;
+    }
+    #countdown-num.tick { animation: tick 1s ease-out; }
+    @keyframes tick {
+      0% { transform: scale(1.35); opacity: 0; }
+      20% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0.92); opacity: 1; }
+    }
+    #countdown-text { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.02em; text-transform: uppercase; }
+    #countdown-sub { font-size: 1rem; font-weight: 600; opacity: 0.75; max-width: 300px; }
+    #countdown-cancel { margin-top: 26px; background: rgba(0,0,0,0.18); color: #111; border: none; }
+    #countdown-fallback { margin-top: 14px; }
+    #start-scan-btn { background: #fff; color: #111; }
   </style>
 </head>
 <body>
 
-  <h1>Hitster Scanner</h1>
-  <div class="subtitle">Eigene Karten & Original-Hits</div>
-
-  <div id="login-section">
-    <p style="margin-bottom: 24px; color: #b3b3b3; max-width: 320px; line-height: 1.4;">
-      Verbinde dein Spotify-Konto, um Songs direkt beim Scannen auf deinem aktiven Gerät abzuspielen.
-    </p>
-    <button id="login-btn" class="btn">Mit Spotify verbinden</button>
-    <br />
-    <button id="nologin-btn" class="btn btn-secondary">Ohne Login spielen</button>
-    <p class="hint">
-      <b>Ohne Login</b> funktioniert auf jedem Handy mit Spotify-App, auch mit dem kostenlosen Konto.
-      Der Song öffnet sich in der Spotify-App – dort sind Titel und Cover sichtbar, also Handy umdrehen!
-    </p>
+  <div class="bg" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="grain"></div>
+    <div id="floaters"></div>
   </div>
 
-  <div id="app-section" class="hidden">
-    <div class="mode-badge" id="mode-badge"></div>
-    <div class="status" id="status-text">Bereit zum Scannen</div>
+  <main>
+    <span class="eyebrow">Familien-Edition</span>
+    <h1>Hitster<br /><span class="hl">Scanner</span></h1>
+    <div class="subtitle">Scannen. Hören. Raten, wann.</div>
 
-    <a id="open-app-btn" class="btn btn-play hidden" href="#" target="_blank" rel="noopener">▶ In Spotify abspielen</a>
-    <p id="open-app-hint" class="hint hidden">Titel und Cover nicht anschauen – Handy umdrehen! Danach zurück in den Browser wechseln.</p>
+    <div id="login-section" class="panel">
+      <p class="hint" style="margin: 0 auto 18px;">
+        Verbinde dein Spotify-Konto, dann startet der Song beim Scannen direkt – ohne Spoiler.
+      </p>
+      <button id="login-btn" class="btn">Mit Spotify verbinden</button>
+      <button id="nologin-btn" class="btn btn-secondary">Ohne Login spielen</button>
+      <p class="hint">
+        <b>Ohne Login</b> klappt auf jedem Handy mit Spotify-App, auch mit kostenlosem Konto.
+        Nach dem Tippen läuft ein Countdown – Zeit genug, um das Handy umzudrehen.
+      </p>
+    </div>
 
-    <div id="reveal-box" class="reveal hidden"></div>
-    <button id="reveal-btn" class="btn btn-secondary btn-small hidden">Auflösen</button>
+    <div id="app-section" class="hidden" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+      <div class="mode-badge" id="mode-badge"></div>
+      <div class="status" id="status-text">Bereit zum Scannen</div>
 
-    <button id="start-scan-btn" class="btn">Nächstes Lied scannen</button>
-    <br />
-    <button id="stop-music-btn" class="btn btn-secondary">Musik pausieren</button>
-    <br />
-    <button id="logout-btn" class="btn btn-secondary btn-small" style="margin-top: 30px;">
-      Abmelden / Modus wechseln
-    </button>
-    <div id="db-status" class="db-badge">Datenbank: Wird geladen...</div>
+      <a id="open-app-btn" class="btn btn-play hidden" href="#" rel="noopener">▶ In Spotify abspielen</a>
+      <p id="open-app-hint" class="hint hidden" style="margin: 6px auto 14px;">Nach dem Tippen zählt es von 3 runter – Handy umdrehen!</p>
+
+      <div id="reveal-box" class="reveal hidden"></div>
+      <button id="reveal-btn" class="btn btn-secondary btn-small hidden">Auflösen</button>
+
+      <button id="start-scan-btn" class="btn">Nächstes Lied scannen</button>
+      <button id="stop-music-btn" class="btn btn-secondary">Musik pausieren</button>
+      <button id="logout-btn" class="btn btn-secondary btn-small" style="margin-top: 22px;">
+        Abmelden / Modus wechseln
+      </button>
+      <div id="db-status" class="db-badge">Datenbank: Wird geladen...</div>
+    </div>
+  </main>
+
+  <div id="countdown" class="hidden" role="dialog" aria-live="assertive">
+    <div id="countdown-text">Handy umdrehen!</div>
+    <div id="countdown-num">3</div>
+    <div id="countdown-sub">Gleich startet der Song in Spotify.</div>
+    <a id="countdown-fallback" class="btn btn-small hidden" href="#" rel="noopener" style="background:#111;color:#fff;">In Spotify öffnen</a>
+    <button id="countdown-cancel" class="btn btn-small">Abbrechen</button>
   </div>
 
   <div id="fullscreen-scanner" class="hidden">
@@ -181,8 +314,11 @@
       return localStorage.getItem("hits_mode") === "nologin" && !localStorage.getItem("spotify_access_token");
     }
 
+    let pendingTrackId = null;
+
     function showOpenInApp(trackId, label) {
       const btn = document.getElementById("open-app-btn");
+      pendingTrackId = trackId;
       btn.href = "https://open.spotify.com/track/" + trackId;
       btn.textContent = label || "▶ In Spotify abspielen";
       btn.classList.remove("hidden");
@@ -193,6 +329,113 @@
       document.getElementById("open-app-btn").classList.add("hidden");
       document.getElementById("open-app-hint").classList.add("hidden");
     }
+
+    // ---------- Countdown vor dem Öffnen in Spotify ----------
+    let countdownTimer = null;
+
+    function openSpotifyApp(trackId) {
+      const ua = navigator.userAgent;
+      const web = "https://open.spotify.com/track/" + trackId;
+      if (/Android/i.test(ua)) {
+        // Android: Intent öffnet direkt die App, ohne die Seite zu verlassen; sonst Web-Player
+        location.href = "intent://track/" + trackId + "#Intent;scheme=spotify;package=com.spotify.music;S.browser_fallback_url=" + encodeURIComponent(web) + ";end";
+      } else {
+        // iPhone, iPad, Computer: Spotify-Link-Schema der App
+        location.href = "spotify:track:" + trackId;
+      }
+    }
+
+    function stopCountdown() {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+      document.getElementById("countdown").classList.add("hidden");
+    }
+
+    function startCountdown(trackId) {
+      const overlay = document.getElementById("countdown");
+      const num = document.getElementById("countdown-num");
+      const text = document.getElementById("countdown-text");
+      const sub = document.getElementById("countdown-sub");
+      const fallback = document.getElementById("countdown-fallback");
+      fallback.href = "https://open.spotify.com/track/" + trackId;
+      fallback.classList.add("hidden");
+      text.textContent = "Handy umdrehen!";
+      document.getElementById("countdown-cancel").textContent = "Abbrechen";
+      sub.textContent = "Gleich startet der Song in Spotify.";
+      overlay.classList.remove("hidden");
+
+      let n = 3;
+      const show = () => {
+        num.textContent = n;
+        num.classList.remove("tick"); void num.offsetWidth; num.classList.add("tick");
+        if (navigator.vibrate) navigator.vibrate(60);
+      };
+      show();
+      clearInterval(countdownTimer);
+      countdownTimer = setInterval(() => {
+        n--;
+        if (n > 0) { show(); return; }
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        num.textContent = "▶";
+        text.textContent = "Los geht's!";
+        if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+        openSpotifyApp(trackId);
+        // Falls der Browser das Öffnen blockiert: Link zum Antippen anbieten
+        setTimeout(() => {
+          if (document.visibilityState === "visible" && !overlay.classList.contains("hidden")) {
+            sub.textContent = "Spotify nicht aufgegangen?";
+            fallback.classList.remove("hidden");
+            document.getElementById("countdown-cancel").textContent = "Schließen";
+          }
+        }, 1800);
+      }, 1000);
+    }
+
+    // Zurück aus Spotify -> Countdown-Fenster schließen
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && !countdownTimer) stopCountdown();
+    });
+
+    // ---------- Schwebende Musik-Objekte im Hintergrund ----------
+    function buildFloaters() {
+      const wrap = document.getElementById("floaters");
+      if (!wrap) return;
+      const colors = ["#cdf564", "#ff4b8b", "#7c5cff", "#ff8a3d", "#1ed760", "#3d7bff", "#ffffff"];
+      const shapes = [
+        // Achtelnote
+        c => `<svg viewBox="0 0 64 64"><g fill="${c}"><rect x="38" y="8" width="6" height="40" rx="2"/><ellipse cx="31" cy="48" rx="11" ry="8" transform="rotate(-20 31 48)"/><path d="M44 8c9 4 15 10 12 22-3-7-7-10-12-11z"/></g></svg>`,
+        // Doppelnote
+        c => `<svg viewBox="0 0 64 64"><path fill="${c}" d="M22 14l32-8v36a9 9 0 1 1-6-8.5V17l-20 5v24a9 9 0 1 1-6-8.5z"/></svg>`,
+        // Schallplatte
+        c => `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#111" stroke="${c}" stroke-width="3"/><circle cx="32" cy="32" r="22" fill="none" stroke="#333" stroke-width="1.5"/><circle cx="32" cy="32" r="16" fill="none" stroke="#333" stroke-width="1.5"/><circle cx="32" cy="32" r="10" fill="${c}"/><circle cx="32" cy="32" r="2.5" fill="#111"/></svg>`,
+        // Kassette
+        c => `<svg viewBox="0 0 64 44"><rect x="2" y="2" width="60" height="40" rx="6" fill="${c}"/><rect x="10" y="9" width="44" height="17" rx="4" fill="#111"/><circle cx="22" cy="17.5" r="5" fill="${c}"/><circle cx="42" cy="17.5" r="5" fill="${c}"/><path d="M16 42l5-9h22l5 9z" fill="#111" opacity=".35"/></svg>`,
+        // Kopfhörer
+        c => `<svg viewBox="0 0 64 64"><path fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" d="M10 40V32a22 22 0 0 1 44 0v8"/><rect x="5" y="36" width="14" height="22" rx="6" fill="${c}"/><rect x="45" y="36" width="14" height="22" rx="6" fill="${c}"/></svg>`,
+        // Equalizer-Balken
+        c => `<svg viewBox="0 0 64 64"><rect x="6" y="28" width="10" height="30" rx="5" fill="${c}"/><rect x="21" y="10" width="10" height="48" rx="5" fill="${c}"/><rect x="36" y="20" width="10" height="38" rx="5" fill="${c}"/><rect x="51" y="34" width="10" height="24" rx="5" fill="${c}"/></svg>`,
+      ];
+      const count = window.innerWidth < 500 ? 14 : 22;
+      let html = "";
+      for (let i = 0; i < count; i++) {
+        const size = 26 + Math.random() * 58;
+        const dur = 18 + Math.random() * 22;
+        const delay = -Math.random() * dur;
+        const left = Math.random() * 100;
+        const spin = (Math.random() < 0.5 ? -1 : 1) * (60 + Math.random() * 300);
+        const op = 0.25 + Math.random() * 0.45;
+        const shape = shapes[i % shapes.length];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        html += `<div class="floater" style="left:${left}%;width:${size}px;height:${size}px;opacity:${op};animation-duration:${dur}s;animation-delay:${delay}s;--spin:${spin}deg">${shape(color)}</div>`;
+      }
+      wrap.innerHTML = html;
+      // Ohne Bewegung: Objekte einfach verteilt stehen lassen
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        wrap.querySelectorAll(".floater").forEach(f => f.style.top = (Math.random() * 90) + "%");
+      }
+    }
+    buildFloaters();
 
     function showApp() {
       document.getElementById("login-section").classList.add("hidden");
@@ -632,6 +875,14 @@
     document.getElementById("close-scanner-btn").addEventListener("click", closeFullscreenScanner);
     document.getElementById("stop-music-btn").addEventListener("click", pauseTrack);
     document.getElementById("reveal-btn").addEventListener("click", reveal);
+    document.getElementById("open-app-btn").addEventListener("click", e => {
+      if (!pendingTrackId) return;
+      e.preventDefault();
+      startCountdown(pendingTrackId);
+    });
+    document.getElementById("countdown-cancel").addEventListener("click", stopCountdown);
+    document.getElementById("countdown-fallback").addEventListener("click", () => setTimeout(stopCountdown, 500));
+
     document.getElementById("logout-btn").addEventListener("click", () => {
       localStorage.clear();
       window.location.href = REDIRECT_URI;

@@ -104,8 +104,6 @@
 
     .btn-play { display: inline-block; text-decoration: none; font-size: 1.25rem; padding: 20px 36px; }
     .hint { color: #888; font-size: 0.85rem; max-width: 320px; line-height: 1.4; margin: 14px auto 0; }
-    .alt-link { display: block; color: #888; font-size: 0.85rem; margin: 4px auto 14px; }
-    #yt-wrap { position: fixed; left: 0; bottom: 0; width: 200px; height: 200px; opacity: 0; pointer-events: none; z-index: -1; overflow: hidden; }
     .mode-badge { font-size: 0.75rem; color: #1db954; margin-bottom: 10px; letter-spacing: 0.05em; text-transform: uppercase; }
 
     .db-badge { font-size: 0.75rem; color: #666; margin-top: 15px; }
@@ -124,17 +122,14 @@
     <br />
     <button id="nologin-btn" class="btn btn-secondary">Ohne Login spielen</button>
     <p class="hint">
-      <b>Ohne Login</b> funktioniert auf jedem Handy, ganz ohne Konto: Der Song läuft über YouTube direkt hier
-      auf der Seite. Ist für eine Karte kein YouTube-Song hinterlegt, öffnet er sich in der Spotify-App.
+      <b>Ohne Login</b> funktioniert auf jedem Handy mit Spotify-App, auch mit dem kostenlosen Konto.
+      Der Song öffnet sich in der Spotify-App – dort sind Titel und Cover sichtbar, also Handy umdrehen!
     </p>
   </div>
 
   <div id="app-section" class="hidden">
     <div class="mode-badge" id="mode-badge"></div>
     <div class="status" id="status-text">Bereit zum Scannen</div>
-
-    <button id="yt-play-btn" class="btn btn-play hidden">▶ Abspielen</button>
-    <a id="spotify-alt-link" class="alt-link hidden" href="#" target="_blank" rel="noopener">Geht nicht? In Spotify-App öffnen</a>
 
     <a id="open-app-btn" class="btn btn-play hidden" href="#" target="_blank" rel="noopener">▶ In Spotify abspielen</a>
     <p id="open-app-hint" class="hint hidden">Titel und Cover nicht anschauen – Handy umdrehen! Danach zurück in den Browser wechseln.</p>
@@ -151,9 +146,6 @@
     </button>
     <div id="db-status" class="db-badge">Datenbank: Wird geladen...</div>
   </div>
-
-  <!-- YouTube-Player: unsichtbar (kein Spoiler), aber nicht display:none, sonst spielen Handys nicht ab -->
-  <div id="yt-wrap" aria-hidden="true"><div id="yt-player"></div></div>
 
   <div id="fullscreen-scanner" class="hidden">
     <button id="close-scanner-btn">✕ Abbrechen</button>
@@ -198,102 +190,8 @@
     }
 
     function hideOpenInApp() {
-      document.getElementById("yt-play-btn").classList.add("hidden");
-      document.getElementById("spotify-alt-link").classList.add("hidden");
       document.getElementById("open-app-btn").classList.add("hidden");
       document.getElementById("open-app-hint").classList.add("hidden");
-    }
-
-    // ---------- YouTube ----------
-    let ytPlayer = null;
-    let ytReady = null;
-    let ytPlaying = false;
-    let currentResolved = null;
-
-    function extractYoutubeId(v) {
-      if (!v) return null;
-      v = String(v).trim();
-      const m = v.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
-      if (m) return m[1];
-      return /^[A-Za-z0-9_-]{11}$/.test(v) ? v : null;
-    }
-
-    function loadYoutube() {
-      if (ytReady) return ytReady;
-      ytReady = new Promise((resolve, reject) => {
-        window.onYouTubeIframeAPIReady = () => {
-          ytPlayer = new YT.Player("yt-player", {
-            width: 200, height: 200,
-            playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, origin: location.origin },
-            events: {
-              onReady: () => resolve(ytPlayer),
-              onStateChange: e => onYtState(e.data),
-              onError: e => onYtError(e.data),
-            },
-          });
-        };
-        const tag = document.createElement("script");
-        tag.src = "https://www.youtube.com/iframe_api";
-        tag.onerror = () => reject(new Error("YouTube nicht erreichbar"));
-        document.head.appendChild(tag);
-      });
-      return ytReady;
-    }
-
-    function onYtState(state) {
-      // 1 = läuft, 2 = Pause, 0 = Ende, 3 = lädt
-      ytPlaying = state === 1;
-      if (state === 1) {
-        setStatus("🎵 Song läuft – wann war das?", "success");
-        document.getElementById("yt-play-btn").classList.add("hidden");
-      }
-      if (state === 0) setStatus("Song zu Ende.");
-      updatePauseButton();
-    }
-
-    function onYtError(code) {
-      const why = (code === 101 || code === 150) ? "darf nicht eingebettet werden"
-        : code === 100 ? "gibt es nicht mehr" : "konnte nicht geladen werden";
-      setStatus(`YouTube-Video ${why}.`, "error");
-      document.getElementById("yt-play-btn").classList.add("hidden");
-      if (currentResolved) showOpenInApp(currentResolved.trackId, "Stattdessen in Spotify-App öffnen");
-    }
-
-    function stopYoutube() {
-      if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
-      ytPlaying = false;
-      updatePauseButton();
-    }
-
-    function usesYoutube() {
-      return !localStorage.getItem("spotify_access_token");
-    }
-
-    function updatePauseButton() {
-      const btn = document.getElementById("stop-music-btn");
-      if (!usesYoutube()) { btn.textContent = "Musik pausieren"; return; }
-      btn.textContent = ytPlaying ? "Pause" : "Weiter abspielen";
-      btn.classList.toggle("hidden", !(ytPlayer && currentResolved && currentResolved.youtubeId));
-    }
-
-    // Scan ist kein Tipp -> Video nur vorbereiten; Abspielen startet erst der Tipp auf "▶ Abspielen"
-    async function prepareYoutube(resolved) {
-      const btn = document.getElementById("yt-play-btn");
-      setStatus("Karte erkannt ✓ – lade Song...");
-      try {
-        await loadYoutube();
-        ytPlayer.cueVideoById(resolved.youtubeId);
-        setStatus("Karte erkannt ✓", "success");
-        btn.textContent = "▶ Abspielen";
-        btn.classList.remove("hidden");
-        const alt = document.getElementById("spotify-alt-link");
-        alt.href = "https://open.spotify.com/track/" + resolved.trackId;
-        alt.classList.toggle("hidden", !resolved.trackId);
-      } catch (e) {
-        setStatus("YouTube nicht erreichbar.", "error");
-        showOpenInApp(resolved.trackId);
-      }
-      updatePauseButton();
     }
 
     function showApp() {
@@ -301,8 +199,7 @@
       document.getElementById("app-section").classList.remove("hidden");
       const noLogin = isNoLoginMode();
       document.getElementById("stop-music-btn").classList.toggle("hidden", noLogin);
-      document.getElementById("mode-badge").textContent = noLogin ? "Modus: ohne Login (YouTube)" : "Modus: Spotify verbunden";
-      if (noLogin) loadYoutube().catch(() => {});
+      document.getElementById("mode-badge").textContent = noLogin ? "Modus: ohne Login" : "Modus: Spotify verbunden";
     }
 
     if ("BarcodeDetector" in window) {
@@ -491,9 +388,6 @@
 
       // 2) Spotify-ID herausziehen (funktioniert auch für alte Karten)
       let trackId = extractSpotifyTrackId(text);
-      if (!trackId && songInfo && typeof songInfo === "object" && extractYoutubeId(songInfo.youtube_id)) {
-        return { uri: null, trackId: null, youtubeId: extractYoutubeId(songInfo.youtube_id), songInfo };
-      }
       if (!trackId) return null;
 
       // 3) Alte Karte, deren Spotify-ID sich geändert hat? -> Umleitung aus songs.json
@@ -506,18 +400,7 @@
         }
       }
 
-      let info = songInfo && typeof songInfo === "object" ? songInfo : null;
-      let youtubeId = extractYoutubeId(info && info.youtube_id);
-      if (!youtubeId) {
-        // alte Karte (nur Spotify-Link): Song mit gleicher Spotify-ID in der Datenbank suchen
-        const hit = Object.keys(songDatabase).map(k => songDatabase[k])
-          .find(v => v && typeof v === "object" && v.spotify_id === trackId && v.youtube_id);
-        if (hit) {
-          youtubeId = extractYoutubeId(hit.youtube_id);
-          if (!info || !info.title) info = hit;
-        }
-      }
-      return { uri: "spotify:track:" + trackId, trackId, youtubeId, songInfo: info };
+      return { uri: "spotify:track:" + trackId, trackId, songInfo: typeof songInfo === "object" ? songInfo : null };
     }
 
     // ---------- Auflösen-Anzeige (kein Spoiler beim Abspielen) ----------
@@ -544,9 +427,7 @@
     // ---------- Abspielen ----------
     async function playTrack(rawText) {
       hideOpenInApp();
-      stopYoutube();
       const resolved = resolveTrackUri(rawText);
-      currentResolved = resolved && !resolved.error ? resolved : null;
       if (!resolved) {
         setStatus(`Unbekannter Code: "${rawText}"`, "error");
         return;
@@ -557,14 +438,10 @@
       }
 
       // Ohne Login: Browser dürfen eine App nur nach einem Tipp öffnen -> großer Abspiel-Knopf
-      if (usesYoutube()) {
+      if (isNoLoginMode() || !localStorage.getItem("spotify_access_token")) {
+        setStatus("Karte erkannt ✓", "success");
+        showOpenInApp(resolved.trackId);
         showRevealButton(resolved.songInfo);
-        if (resolved.youtubeId) {
-          prepareYoutube(resolved);
-        } else {
-          setStatus("Karte erkannt ✓ (kein YouTube-Song hinterlegt)", "success");
-          showOpenInApp(resolved.trackId);
-        }
         return;
       }
 
@@ -576,7 +453,7 @@
         if (!devRes.ok) {
           const err = await devRes.json().catch(() => ({}));
           setStatus(explainSpotifyError(devRes.status, err.error?.message), "error");
-          offerFallback(resolved);
+          showOpenInApp(resolved.trackId, "Stattdessen in Spotify-App öffnen");
           return;
         }
 
@@ -601,36 +478,18 @@
         } else {
           const err = await playRes.json().catch(() => ({}));
           setStatus(explainSpotifyError(playRes.status, err.error?.message), "error");
-          offerFallback(resolved);
+          showOpenInApp(resolved.trackId, "Stattdessen in Spotify-App öffnen");
         }
       } catch (err) {
         console.error(err);
         if (err.message !== "Sitzung abgelaufen") {
           setStatus("Verbindungsfehler zu Spotify.", "error");
-          offerFallback(resolved);
+          showOpenInApp(resolved.trackId, "Stattdessen in Spotify-App öffnen");
         }
       }
     }
 
-    function offerFallback(resolved) {
-      if (resolved.youtubeId) {
-        loadYoutube().then(() => {
-          ytPlayer.cueVideoById(resolved.youtubeId);
-          const btn = document.getElementById("yt-play-btn");
-          btn.textContent = "▶ Stattdessen über YouTube abspielen";
-          btn.classList.remove("hidden");
-        }).catch(() => showOpenInApp(resolved.trackId, "Stattdessen in Spotify-App öffnen"));
-      } else {
-        showOpenInApp(resolved.trackId, "Stattdessen in Spotify-App öffnen");
-      }
-    }
-
     async function pauseTrack() {
-      if (usesYoutube() || (ytPlayer && ytPlaying)) {
-        if (!ytPlayer) return;
-        if (ytPlaying) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
-        return;
-      }
       try {
         await spotifyFetch("https://api.spotify.com/v1/me/player/pause", { method: "PUT" });
         setStatus("Musik pausiert.");
@@ -768,12 +627,7 @@
         playTrack(pending);
       }
     });
-    document.getElementById("start-scan-btn").addEventListener("click", () => { hideOpenInApp(); stopYoutube(); });
-    document.getElementById("yt-play-btn").addEventListener("click", () => {
-      if (!ytPlayer) return;
-      setStatus("Starte Song...");
-      ytPlayer.playVideo();
-    });
+    document.getElementById("start-scan-btn").addEventListener("click", hideOpenInApp);
     document.getElementById("start-scan-btn").addEventListener("click", openFullscreenScanner);
     document.getElementById("close-scanner-btn").addEventListener("click", closeFullscreenScanner);
     document.getElementById("stop-music-btn").addEventListener("click", pauseTrack);

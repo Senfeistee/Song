@@ -157,6 +157,77 @@
 
     .hint { color: var(--muted); font-size: 0.85rem; max-width: 320px; line-height: 1.4; margin: 2px auto 4px; }
 
+    /* ---------- Spieler ---------- */
+    body.in-app { justify-content: stretch; }
+    body.in-app h1 { display: none; }
+    body.in-app main { flex: 1; max-width: 440px; }
+    .player {
+      flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      min-height: calc(100dvh - 56px); gap: 20px;
+    }
+    .mode-pill {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 10px 26px; border-radius: 999px; cursor: pointer;
+      background: var(--glass); border: 1px solid var(--glass-line); color: var(--text);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      font-family: inherit; -webkit-tap-highlight-color: transparent;
+    }
+    .mode-label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+    .mode-value { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; }
+
+    .player-center { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
+
+    .vinyl {
+      position: relative; display: block;
+      width: min(80vw, 340px); aspect-ratio: 1; border-radius: 50%;
+      -webkit-tap-highlight-color: transparent; cursor: pointer;
+      filter: drop-shadow(0 24px 50px rgba(0, 0, 0, 0.55));
+      transition: transform 0.15s ease;
+    }
+    .vinyl:active { transform: scale(0.97); }
+    .disc {
+      position: absolute; inset: 0; border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, transparent 0 31%, rgba(0,0,0,0) 31%),
+        conic-gradient(from 20deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,0.10) 30deg, rgba(255,255,255,0) 70deg,
+                       rgba(255,255,255,0) 180deg, rgba(255,255,255,0.08) 210deg, rgba(255,255,255,0) 250deg),
+        repeating-radial-gradient(circle at 50% 50%, #121016 0 2px, #1c1922 2px 3px),
+        #121016;
+      box-shadow: inset 0 0 0 6px #0b0a0e, inset 0 0 0 7px rgba(255,255,255,0.06);
+    }
+    .disc-label {
+      position: absolute; inset: 31%; border-radius: 50%;
+      background: conic-gradient(from 0deg, var(--pink), var(--orange), var(--lime), var(--green), var(--violet), var(--pink));
+      box-shadow: 0 0 0 3px #0b0a0e;
+    }
+    .disc-label::after {
+      content: ""; position: absolute; inset: 44%; border-radius: 50%; background: #0b0a0e;
+    }
+    .vinyl.spinning .disc { animation: spin 2.2s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .vinyl-icon {
+      position: absolute; top: 50%; left: 50%; width: 30%; aspect-ratio: 1; transform: translate(-50%, -50%);
+      border-radius: 50%; background: #fff; color: #111;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .vinyl-icon svg { width: 42%; height: 42%; }
+    .vinyl[data-state="empty"] .disc { opacity: 0.55; }
+    .caption { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; min-height: 1.4em; }
+    .caption small { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-top: 4px; }
+
+    .status:empty { display: none; }
+
+    .btn-next {
+      width: 100%; max-width: 440px; display: flex; align-items: center; justify-content: center; position: relative;
+      background: linear-gradient(90deg, var(--pink), var(--orange)); color: #fff;
+      font-size: 1.25rem; font-weight: 900; letter-spacing: 0.02em; text-transform: uppercase;
+      padding: 22px 30px; border-radius: 24px; margin: 0;
+      box-shadow: 0 14px 40px rgba(255, 75, 139, 0.35);
+    }
+    .btn-next .arrow { position: absolute; right: 28px; font-size: 1.5rem; }
+    @media (prefers-reduced-motion: reduce) { .vinyl.spinning .disc { animation: none; } }
+
     /* ---------- Scanner ---------- */
     #fullscreen-scanner {
       position: fixed; top: 0; left: 0;
@@ -189,7 +260,6 @@
       font-size: 0.9rem; font-weight: 800;
     }
 
-    #start-scan-btn { background: #fff; color: #111; }
   </style>
 </head>
 <body>
@@ -211,21 +281,29 @@
       <p class="hint">Ohne Login öffnet sich der Song in der Spotify-App.</p>
     </div>
 
-    <div id="app-section" class="stack hidden">
-      <div class="status" id="status-text">Bereit zum Scannen</div>
+    <div id="app-section" class="player hidden">
+      <button id="logout-btn" class="mode-pill" type="button" aria-label="Spielmodus wechseln">
+        <span class="mode-label">Spielmodus</span>
+        <span id="mode-badge" class="mode-value">Ohne Login</span>
+      </button>
 
-      <a id="open-app-btn" class="btn btn-play hidden" href="#" rel="noopener">▶ Abspielen</a>
-      <p id="open-app-hint" class="hint hidden">Nicht hinschauen · zurück über <b>◀ Safari</b></p>
+      <div class="player-center">
+        <a id="vinyl" class="vinyl" data-state="empty" href="#" rel="noopener" aria-label="Schallplatte">
+          <span class="disc"><span class="disc-label"></span></span>
+          <span id="vinyl-icon" class="vinyl-icon" aria-hidden="true"></span>
+        </a>
+        <div id="vinyl-caption" class="caption">Karte scannen</div>
+        <div class="status" id="status-text"></div>
+      </div>
 
-      <div id="reveal-box" class="reveal hidden"></div>
-      <button id="reveal-btn" class="btn btn-secondary hidden">Auflösen</button>
+      <button id="start-scan-btn" class="btn btn-next" type="button">Nächste Karte <span class="arrow">→</span></button>
 
-      <button id="start-scan-btn" class="btn">Scannen</button>
-      <button id="stop-music-btn" class="btn btn-secondary">Pause</button>
-
-      <button id="logout-btn" class="link-btn">Modus wechseln</button>
-      <div id="mode-badge" hidden></div>
-      <div id="db-status" hidden></div>
+      <!-- Altlasten, damit älterer Code nichts vermisst -->
+      <div hidden>
+        <a id="open-app-btn" href="#"></a><p id="open-app-hint"></p>
+        <div id="reveal-box"></div><button id="reveal-btn"></button>
+        <button id="stop-music-btn"></button><div id="db-status"></div>
+      </div>
     </div>
   </main>
 
@@ -265,19 +343,50 @@
 
     let pendingTrackId = null;
 
+    // ---------- Schallplatte ----------
+    const ICONS = {
+      play: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
+      pause: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></svg>',
+      scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="M8 12h8"/></svg>',
+      note: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M14 3v10.6A4 4 0 1 0 16 17V7h4V3z"/></svg>',
+    };
+    let vinylState = "empty";
+    let vinylLink = null;
+
+    function setVinyl(state, caption, sub) {
+      vinylState = state;
+      const v = document.getElementById("vinyl");
+      v.dataset.state = state;
+      v.classList.toggle("spinning", state === "playing" || state === "opened");
+      const icon = { empty: "scan", ready: "play", playing: "pause", paused: "play", opened: "note" }[state];
+      document.getElementById("vinyl-icon").innerHTML = ICONS[icon];
+      const cap = document.getElementById("vinyl-caption");
+      cap.textContent = caption || "";
+      if (sub) { const sm = document.createElement("small"); sm.textContent = sub; cap.appendChild(sm); }
+    }
+
     function showOpenInApp(trackId, label) {
-      const btn = document.getElementById("open-app-btn");
-      pendingTrackId = trackId;
-      btn.href = "https://open.spotify.com/track/" + trackId;
-      btn.textContent = label || "▶ Abspielen";
-      btn.classList.remove("hidden");
-      document.getElementById("open-app-hint").classList.remove("hidden");
+      vinylLink = "https://open.spotify.com/track/" + trackId;
+      document.getElementById("vinyl").href = vinylLink;
+      setVinyl("ready", label || "Antippen zum Abspielen", "öffnet die Spotify-App – nicht hinschauen");
     }
 
     function hideOpenInApp() {
-      document.getElementById("open-app-btn").classList.add("hidden");
-      document.getElementById("open-app-hint").classList.add("hidden");
+      vinylLink = null;
+      document.getElementById("vinyl").href = "#";
     }
+
+    document.getElementById("vinyl").addEventListener("click", e => {
+      if (vinylLink && (vinylState === "ready" || vinylState === "opened")) {
+        // echter Link-Tipp: öffnet Spotify ohne Nachfrage
+        setTimeout(() => setVinyl("opened", "Läuft in Spotify", "zurück über ◀ Safari bzw. Zurück-Geste"), 50);
+        return;
+      }
+      e.preventDefault();
+      if (vinylState === "empty") openFullscreenScanner();
+      else if (vinylState === "playing") pauseTrack();
+      else if (vinylState === "paused") resumeTrack();
+    });
 
     // ---------- Schwebende Musik-Objekte im Hintergrund ----------
     function buildFloaters() {
@@ -322,9 +431,9 @@
     function showApp() {
       document.getElementById("login-section").classList.add("hidden");
       document.getElementById("app-section").classList.remove("hidden");
-      const noLogin = isNoLoginMode();
-      document.getElementById("stop-music-btn").classList.toggle("hidden", noLogin);
-      document.getElementById("mode-badge").textContent = noLogin ? "Modus: ohne Login" : "Modus: Spotify verbunden";
+      document.body.classList.add("in-app");
+      document.getElementById("mode-badge").textContent = isNoLoginMode() ? "Ohne Login" : "Spotify verbunden";
+      if (vinylState === "empty") setVinyl("empty", "Karte scannen");
     }
 
     if ("BarcodeDetector" in window) {
@@ -530,6 +639,7 @@
 
     // ---------- Auflösen-Anzeige (kein Spoiler beim Abspielen) ----------
     function showRevealButton(songInfo) {
+      return; // Auflösen-Knopf wird nicht mehr gebraucht
       lastSongInfo = songInfo && songInfo.title ? songInfo : null;
       document.getElementById("reveal-box").classList.add("hidden");
       document.getElementById("reveal-btn").classList.toggle("hidden", !lastSongInfo);
@@ -564,14 +674,15 @@
 
       // Ohne Login: Browser dürfen eine App nur nach einem Tipp öffnen -> großer Abspiel-Knopf
       if (isNoLoginMode() || !localStorage.getItem("spotify_access_token")) {
-        setStatus("Karte erkannt ✓", "success");
+        setStatus("");
         showOpenInApp(resolved.trackId);
         showRevealButton(resolved.songInfo);
         return;
       }
 
       showRevealButton(null);
-      setStatus("Suche aktives Spotify-Gerät...");
+      setStatus("");
+      setVinyl("ready", "Starte Song…");
 
       try {
         const devRes = await spotifyFetch("https://api.spotify.com/v1/me/player/devices");
@@ -584,12 +695,13 @@
 
         const devices = (await devRes.json()).devices || [];
         if (devices.length === 0) {
-          setStatus("⚠️ Kein Spotify aktiv! Öffne kurz die Spotify-App auf PC oder Handy.", "error");
+          setStatus("Kein Spotify aktiv – öffne kurz die Spotify-App.", "error");
+          showOpenInApp(resolved.trackId, "In Spotify-App öffnen");
           return;
         }
 
         const activeDevice = devices.find(d => d.is_active) || devices[0];
-        setStatus(`Starte Song auf "${activeDevice.name}"...`);
+        setVinyl("ready", "Starte Song…", "auf " + activeDevice.name);
 
         const playRes = await spotifyFetch(`https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(activeDevice.id)}`, {
           method: "PUT",
@@ -598,7 +710,8 @@
         });
 
         if (playRes.ok) {
-          setStatus("🎵 Song läuft – wann war das?", "success");
+          setStatus("");
+          setVinyl("playing", "Wann war das?", "Antippen zum Pausieren");
           showRevealButton(resolved.songInfo);
         } else {
           const err = await playRes.json().catch(() => ({}));
@@ -617,9 +730,25 @@
     async function pauseTrack() {
       try {
         await spotifyFetch("https://api.spotify.com/v1/me/player/pause", { method: "PUT" });
-        setStatus("Musik pausiert.");
+        setStatus("");
+        setVinyl("paused", "Pausiert", "Antippen zum Weiterhören");
       } catch (err) {
         setStatus("Konnte Musik nicht pausieren.", "error");
+      }
+    }
+
+    async function resumeTrack() {
+      try {
+        const res = await spotifyFetch("https://api.spotify.com/v1/me/player/play", { method: "PUT" });
+        if (res.ok || res.status === 204) {
+          setStatus("");
+          setVinyl("playing", "Wann war das?", "Antippen zum Pausieren");
+        } else {
+          const err = await res.json().catch(() => ({}));
+          setStatus(explainSpotifyError(res.status, err.error?.message), "error");
+        }
+      } catch (err) {
+        setStatus("Konnte nicht weiterspielen.", "error");
       }
     }
 
@@ -752,12 +881,11 @@
         playTrack(pending);
       }
     });
-    document.getElementById("start-scan-btn").addEventListener("click", hideOpenInApp);
+    document.getElementById("start-scan-btn").addEventListener("click", () => { hideOpenInApp(); setStatus(""); setVinyl("empty", "Karte scannen"); });
     document.getElementById("start-scan-btn").addEventListener("click", openFullscreenScanner);
     document.getElementById("close-scanner-btn").addEventListener("click", closeFullscreenScanner);
-    document.getElementById("stop-music-btn").addEventListener("click", pauseTrack);
-    document.getElementById("reveal-btn").addEventListener("click", reveal);
     document.getElementById("logout-btn").addEventListener("click", () => {
+      if (!confirm("Spielmodus wechseln? Du wirst dafür abgemeldet.")) return;
       localStorage.clear();
       window.location.href = REDIRECT_URI;
     });

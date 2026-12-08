@@ -25,12 +25,16 @@ Alles läuft auf GitHub Pages:
 
 ## Spielen ohne Login
 
-Auf der Scanner-Seite **„Ohne Login spielen“** wählen. Das geht auf jedem Handy mit Spotify-App,
-auch mit dem kostenlosen Konto, und braucht keinen Eintrag im Developer Dashboard.
-Nach dem Scan auf **„▶ In Spotify abspielen“** tippen – der Song öffnet sich in der Spotify-App.
-Dort sind Titel und Cover sichtbar, also Handy umdrehen. Danach zurück in den Browser und
-**„Auflösen“** bzw. **„Nächstes Lied scannen“**. Der Modus bleibt gespeichert; wechseln über
+Auf der Scanner-Seite **„Ohne Login spielen“** wählen. Das geht auf jedem Handy, ganz ohne Konto.
+Nach dem Scan auf **„▶ Abspielen“** tippen – der Song läuft über YouTube direkt auf der Seite,
+das Video ist unsichtbar (kein Spoiler). Vor dem Song kann YouTube-Werbung kommen.
+Hat eine Karte keine YouTube-ID, öffnet sich der Song stattdessen in der Spotify-App
+(dort Titel und Cover sichtbar, also Handy umdrehen). Der Modus bleibt gespeichert; wechseln über
 *Abmelden / Modus wechseln*.
+
+**YouTube-IDs** stehen in der `songs.json` als `"youtube_id"`. Im Karten-Studio einfach eine Spalte
+`YouTube_ID` in die CSV aufnehmen (ID oder ganzer YouTube-Link) – beim Export wird sie gespeichert,
+auch für Karten, die schon existieren. Nachträglich ändern: `songs.json` auf GitHub bearbeiten.
 
 Im verbundenen Modus erscheint bei Spotify-Fehlern (z. B. Konto nicht freigeschaltet) automatisch
 der Knopf *Stattdessen in Spotify-App öffnen*.

@@ -703,7 +703,7 @@
             <i class="fa-solid fa-file-import"></i> Google Sheets CSV-Datei laden...
           </button>
           <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 8px;">
-            Erwartete Spalten: <b>Artist</b>, <b>Year</b>, <b>Title</b>, <b>Spotify_ID</b> (optional: <b>Card_ID</b>)
+            Erwartete Spalten: <b>Artist</b>, <b>Year</b>, <b>Title</b>, <b>Spotify_ID</b> (optional: <b>Card_ID</b>, <b>YouTube_ID</b>)
           </p>
         </div>
 
@@ -883,6 +883,7 @@
           title: row['Title'] || row['title'] || row['Titel'] || '',
           Spotify_ID: row['Spotify_ID'] || row['spotify_id'] || row['ID'] || row['URL'] || row['url'] || '',
           Card_ID: (row['Card_ID'] || row['card_id'] || row['Karten_ID'] || '').toString().trim(),
+          YouTube_ID: (row['YouTube_ID'] || row['youtube_id'] || row['YouTube'] || row['youtube'] || '').toString().trim(),
           isChallenge: false
         }));
       } else {
@@ -1493,11 +1494,26 @@
       return { data: {}, sha: null, viaApi: false };
     }
 
+    function extractYoutubeId(v) {
+      if (!v) return null;
+      v = String(v).trim();
+      const m = v.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
+      if (m) return m[1];
+      return /^[A-Za-z0-9_-]{11}$/.test(v) ? v : null;
+    }
+
     // Vergibt eine feste ID: Card_ID aus CSV > bekannter Song (gleiche Spotify-ID, gleiches Präfix) > nächste freie Nummer
     function assignCardId(data, item, spotifyId, prefix, isChallenge) {
       const entry = isChallenge
         ? { spotify_id: spotifyId, challenge: true }
         : { spotify_id: spotifyId, artist: item.artist || '', title: item.title || '', year: item.year || '' };
+      const yt = isChallenge ? null : extractYoutubeId(item.YouTube_ID);
+      if (yt) entry.youtube_id = yt;
+      // YouTube-ID bei bereits bekannten Karten nachtragen
+      const addYt = (key) => {
+        if (yt && data[key] && data[key].youtube_id !== yt) { data[key].youtube_id = yt; return true; }
+        return false;
+      };
 
       const fixedId = (item.Card_ID || '').toString().trim().toUpperCase();
       if (fixedId) {
@@ -1505,13 +1521,13 @@
         if (existing && existing.spotify_id !== spotifyId) {
           throw new Error(`Die ID ${fixedId} gehört in der songs.json schon zu einem anderen Song (${existing.artist || ''} – ${existing.title || existing.spotify_id}). Bitte andere Card_ID wählen.`);
         }
-        if (existing) return { id: fixedId, changed: false };
+        if (existing) return { id: fixedId, changed: addYt(fixedId) };
         data[fixedId] = entry;
         return { id: fixedId, changed: true };
       }
 
       const known = Object.keys(data).find(k => k.startsWith(prefix) && /^\d+$/.test(k.slice(prefix.length)) && data[k] && data[k].spotify_id === spotifyId);
-      if (known) return { id: known, changed: false };
+      if (known) return { id: known, changed: addYt(known) };
 
       let max = 0;
       Object.keys(data).forEach(k => {

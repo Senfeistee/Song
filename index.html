@@ -203,31 +203,6 @@
       font-size: 0.9rem; font-weight: 800;
     }
 
-    /* ---------- Countdown ---------- */
-    #countdown {
-      position: fixed; inset: 0; z-index: 9000;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-      background: linear-gradient(160deg, var(--violet), var(--pink) 55%, var(--orange));
-      color: #111;
-    }
-    #countdown-num {
-      font-size: 42vmin; font-weight: 900; line-height: 0.85; letter-spacing: -0.06em; color: #111;
-    }
-    #countdown-num.tick { animation: tick 1s ease-out; }
-    @keyframes tick {
-      0% { transform: scale(1.35); opacity: 0; }
-      20% { transform: scale(1); opacity: 1; }
-      100% { transform: scale(0.92); opacity: 1; }
-    }
-    #countdown-text { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.02em; text-transform: uppercase; }
-    #countdown-sub { font-size: 1rem; font-weight: 600; opacity: 0.75; max-width: 300px; }
-    #countdown-cancel { margin-top: 26px; background: rgba(0,0,0,0.18); color: #111; border: none; }
-    #countdown-fallback { margin-top: 14px; }
-    #countdown-tap { position: absolute; inset: 0; z-index: 1; -webkit-tap-highlight-color: transparent; }
-    #countdown-cancel { position: relative; z-index: 2; }
-    #countdown.tap-mode { background: linear-gradient(160deg, var(--lime), var(--green)); }
-    #countdown.tap-mode #countdown-num { font-size: 24vmin; line-height: 1.15; animation: pulse 1.1s ease-in-out infinite; }
-    @keyframes pulse { 50% { transform: scale(1.12); } }
     #start-scan-btn { background: #fff; color: #111; }
   </style>
 </head>
@@ -254,7 +229,7 @@
       <button id="nologin-btn" class="btn btn-secondary">Ohne Login spielen</button>
       <p class="hint">
         <b>Ohne Login</b> klappt auf jedem Handy mit Spotify-App, auch mit kostenlosem Konto.
-        Nach dem Tippen läuft ein Countdown – Zeit genug, um das Handy umzudrehen.
+        Der Song öffnet sich in der Spotify-App – dort sind Titel und Cover zu sehen, also nicht hinschauen.
       </p>
     </div>
 
@@ -263,7 +238,7 @@
       <div class="status" id="status-text">Bereit zum Scannen</div>
 
       <a id="open-app-btn" class="btn btn-play hidden" href="#" rel="noopener">▶ In Spotify abspielen</a>
-      <p id="open-app-hint" class="hint hidden" style="margin: 6px auto 14px;">Nach dem Tippen zählt es von 3 runter – Handy umdrehen!</p>
+      <p id="open-app-hint" class="hint hidden" style="margin: 6px auto 14px;">Öffnet die Spotify-App – nicht aufs Display schauen! Zurück geht's auf dem iPhone oben links über <b>◀ Safari</b>, auf Android mit der Zurück-Geste.</p>
 
       <div id="reveal-box" class="reveal hidden"></div>
       <button id="reveal-btn" class="btn btn-secondary btn-small hidden">Auflösen</button>
@@ -276,15 +251,6 @@
       <div id="db-status" class="db-badge">Datenbank: Wird geladen...</div>
     </div>
   </main>
-
-  <div id="countdown" class="hidden" role="dialog" aria-live="assertive">
-    <div id="countdown-text">Handy umdrehen!</div>
-    <div id="countdown-num">3</div>
-    <div id="countdown-sub">Gleich startet der Song in Spotify.</div>
-    <a id="countdown-fallback" class="btn btn-small hidden" href="#" rel="noopener" style="background:#111;color:#fff;">In Spotify öffnen</a>
-    <a id="countdown-tap" class="hidden" href="#" rel="noopener" aria-label="Song in Spotify öffnen"></a>
-    <button id="countdown-cancel" class="btn btn-small">Abbrechen</button>
-  </div>
 
   <div id="fullscreen-scanner" class="hidden">
     <button id="close-scanner-btn">✕ Abbrechen</button>
@@ -335,88 +301,6 @@
       document.getElementById("open-app-btn").classList.add("hidden");
       document.getElementById("open-app-hint").classList.add("hidden");
     }
-
-    // ---------- Countdown vor dem Öffnen in Spotify ----------
-    let countdownTimer = null;
-
-    function openSpotifyApp(trackId) {
-      const ua = navigator.userAgent;
-      const web = "https://open.spotify.com/track/" + trackId;
-      if (/Android/i.test(ua)) {
-        // Android: Intent öffnet direkt die App, ohne die Seite zu verlassen; sonst Web-Player
-        location.href = "intent://track/" + trackId + "#Intent;scheme=spotify;package=com.spotify.music;S.browser_fallback_url=" + encodeURIComponent(web) + ";end";
-      } else {
-        // iPhone, iPad, Computer: Spotify-Link-Schema der App
-        location.href = "spotify:track:" + trackId;
-      }
-    }
-
-    function stopCountdown() {
-      clearInterval(countdownTimer);
-      countdownTimer = null;
-      document.getElementById("countdown").classList.add("hidden");
-    }
-
-    function startCountdown(trackId) {
-      const overlay = document.getElementById("countdown");
-      const num = document.getElementById("countdown-num");
-      const text = document.getElementById("countdown-text");
-      const sub = document.getElementById("countdown-sub");
-      const fallback = document.getElementById("countdown-fallback");
-      fallback.href = "https://open.spotify.com/track/" + trackId;
-      fallback.classList.add("hidden");
-      document.getElementById("countdown-tap").classList.add("hidden");
-      overlay.classList.remove("tap-mode");
-      text.textContent = "Handy umdrehen!";
-      document.getElementById("countdown-cancel").textContent = "Abbrechen";
-      sub.textContent = "Gleich startet der Song in Spotify.";
-      overlay.classList.remove("hidden");
-
-      let n = 3;
-      const show = () => {
-        num.textContent = n;
-        num.classList.remove("tick"); void num.offsetWidth; num.classList.add("tick");
-        if (navigator.vibrate) navigator.vibrate(60);
-      };
-      show();
-      clearInterval(countdownTimer);
-      countdownTimer = setInterval(() => {
-        n--;
-        if (n > 0) { show(); return; }
-        clearInterval(countdownTimer);
-        countdownTimer = null;
-        if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
-        if (/Android/i.test(navigator.userAgent)) {
-          num.textContent = "▶";
-          text.textContent = "Los geht's!";
-          openSpotifyApp(trackId);
-        } else {
-          // iPhone/iPad/Computer: Apps dürfen nur direkt per Tipp öffnen, sonst fragt der Browser nach.
-          // Darum wird jetzt der ganze Bildschirm zur Tippfläche – blind antippen genügt.
-          const tap = document.getElementById("countdown-tap");
-          tap.href = "https://open.spotify.com/track/" + trackId;
-          tap.classList.remove("hidden");
-          overlay.classList.add("tap-mode");
-          num.textContent = "👆";
-          text.textContent = "Irgendwo tippen!";
-          sub.textContent = "Display von dir weg halten und einfach irgendwo aufs Display tippen.";
-          return;
-        }
-        // Falls der Browser das Öffnen blockiert: Link zum Antippen anbieten
-        setTimeout(() => {
-          if (document.visibilityState === "visible" && !overlay.classList.contains("hidden")) {
-            sub.textContent = "Spotify nicht aufgegangen?";
-            fallback.classList.remove("hidden");
-            document.getElementById("countdown-cancel").textContent = "Schließen";
-          }
-        }, 1800);
-      }, 1000);
-    }
-
-    // Zurück aus Spotify -> Countdown-Fenster schließen
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && !countdownTimer) stopCountdown();
-    });
 
     // ---------- Schwebende Musik-Objekte im Hintergrund ----------
     function buildFloaters() {
@@ -896,15 +780,6 @@
     document.getElementById("close-scanner-btn").addEventListener("click", closeFullscreenScanner);
     document.getElementById("stop-music-btn").addEventListener("click", pauseTrack);
     document.getElementById("reveal-btn").addEventListener("click", reveal);
-    document.getElementById("open-app-btn").addEventListener("click", e => {
-      if (!pendingTrackId) return;
-      e.preventDefault();
-      startCountdown(pendingTrackId);
-    });
-    document.getElementById("countdown-cancel").addEventListener("click", stopCountdown);
-    document.getElementById("countdown-tap").addEventListener("click", () => setTimeout(stopCountdown, 1500));
-    document.getElementById("countdown-fallback").addEventListener("click", () => setTimeout(stopCountdown, 500));
-
     document.getElementById("logout-btn").addEventListener("click", () => {
       localStorage.clear();
       window.location.href = REDIRECT_URI;

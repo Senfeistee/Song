@@ -81,16 +81,17 @@
     main { position: relative; z-index: 1; width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; }
 
     /* ---------- Typo ---------- */
-    .eyebrow {
-      display: inline-block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
-      padding: 7px 14px; border-radius: 999px; background: var(--lime); color: #111; margin-bottom: 18px;
-    }
     h1 {
-      font-size: clamp(2.6rem, 13vw, 3.6rem); line-height: 0.92; font-weight: 900; letter-spacing: -0.045em;
-      margin-bottom: 14px;
+      font-size: clamp(2.8rem, 14vw, 3.8rem); line-height: 0.9; font-weight: 900; letter-spacing: -0.05em;
+      margin-bottom: 40px;
+    }
+    .stack { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .stack .btn { margin: 0; }
+    .link-btn {
+      background: none; border: none; color: var(--muted); font-family: inherit; font-size: 0.85rem;
+      font-weight: 700; margin-top: 18px; padding: 8px; cursor: pointer;
     }
     h1 .hl { color: var(--lime); }
-    .subtitle { color: var(--muted); font-size: 1rem; font-weight: 500; margin-bottom: 28px; }
 
     /* ---------- Buttons ---------- */
     .btn {
@@ -126,29 +127,20 @@
     }
 
     /* ---------- Karten / Status ---------- */
-    .panel {
-      width: 100%; padding: 22px 18px; border-radius: 28px;
-      background: var(--glass); border: 1px solid var(--glass-line);
-      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      margin-bottom: 14px;
-    }
     .status {
-      font-size: 1.05rem; font-weight: 700;
-      margin: 0 auto 14px;
-      min-height: 52px;
+      font-size: 0.95rem; font-weight: 700;
       line-height: 1.35;
-      color: var(--text);
-      padding: 14px 18px;
-      border-radius: 20px;
-      background: rgba(255, 255, 255, 0.07);
-      width: 100%;
+      color: var(--muted);
+      padding: 8px 16px;
+      border-radius: 999px;
+      margin-bottom: 6px;
     }
-    .status.success { color: #111; background: var(--green); }
-    .status.error { color: #fff; background: #e22a4f; }
+    .status.success { color: #111; background: var(--lime); }
+    .status.error { color: #fff; background: #e22a4f; border-radius: 18px; }
 
     .reveal {
       width: 100%;
-      margin: 4px auto 10px;
+      margin: 0 auto;
       padding: 18px 16px 20px;
       border-radius: 24px;
       background: linear-gradient(135deg, var(--pink), var(--orange));
@@ -163,13 +155,7 @@
 
     .hidden { display: none !important; }
 
-    .hint { color: var(--muted); font-size: 0.88rem; max-width: 330px; line-height: 1.45; margin: 16px auto 0; }
-    .hint b { color: var(--text); }
-    .mode-badge {
-      font-size: 0.7rem; font-weight: 800; color: #111; background: var(--green);
-      padding: 6px 12px; border-radius: 999px; margin-bottom: 16px; letter-spacing: 0.12em; text-transform: uppercase;
-    }
-    .db-badge { font-size: 0.75rem; color: var(--muted); margin-top: 14px; }
+    .hint { color: var(--muted); font-size: 0.85rem; max-width: 320px; line-height: 1.4; margin: 2px auto 4px; }
 
     /* ---------- Scanner ---------- */
     #fullscreen-scanner {
@@ -217,38 +203,29 @@
   </div>
 
   <main>
-    <span class="eyebrow">Familien-Edition</span>
     <h1>Hitster<br /><span class="hl">Scanner</span></h1>
-    <div class="subtitle">Scannen. Hören. Raten, wann.</div>
 
-    <div id="login-section" class="panel">
-      <p class="hint" style="margin: 0 auto 18px;">
-        Verbinde dein Spotify-Konto, dann startet der Song beim Scannen direkt – ohne Spoiler.
-      </p>
+    <div id="login-section" class="stack">
       <button id="login-btn" class="btn">Mit Spotify verbinden</button>
       <button id="nologin-btn" class="btn btn-secondary">Ohne Login spielen</button>
-      <p class="hint">
-        <b>Ohne Login</b> klappt auf jedem Handy mit Spotify-App, auch mit kostenlosem Konto.
-        Der Song öffnet sich in der Spotify-App – dort sind Titel und Cover zu sehen, also nicht hinschauen.
-      </p>
+      <p class="hint">Ohne Login öffnet sich der Song in der Spotify-App.</p>
     </div>
 
-    <div id="app-section" class="hidden" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
-      <div class="mode-badge" id="mode-badge"></div>
+    <div id="app-section" class="stack hidden">
       <div class="status" id="status-text">Bereit zum Scannen</div>
 
-      <a id="open-app-btn" class="btn btn-play hidden" href="#" rel="noopener">▶ In Spotify abspielen</a>
-      <p id="open-app-hint" class="hint hidden" style="margin: 6px auto 14px;">Öffnet die Spotify-App – nicht aufs Display schauen! Zurück geht's auf dem iPhone oben links über <b>◀ Safari</b>, auf Android mit der Zurück-Geste.</p>
+      <a id="open-app-btn" class="btn btn-play hidden" href="#" rel="noopener">▶ Abspielen</a>
+      <p id="open-app-hint" class="hint hidden">Nicht hinschauen · zurück über <b>◀ Safari</b></p>
 
       <div id="reveal-box" class="reveal hidden"></div>
-      <button id="reveal-btn" class="btn btn-secondary btn-small hidden">Auflösen</button>
+      <button id="reveal-btn" class="btn btn-secondary hidden">Auflösen</button>
 
-      <button id="start-scan-btn" class="btn">Nächstes Lied scannen</button>
-      <button id="stop-music-btn" class="btn btn-secondary">Musik pausieren</button>
-      <button id="logout-btn" class="btn btn-secondary btn-small" style="margin-top: 22px;">
-        Abmelden / Modus wechseln
-      </button>
-      <div id="db-status" class="db-badge">Datenbank: Wird geladen...</div>
+      <button id="start-scan-btn" class="btn">Scannen</button>
+      <button id="stop-music-btn" class="btn btn-secondary">Pause</button>
+
+      <button id="logout-btn" class="link-btn">Modus wechseln</button>
+      <div id="mode-badge" hidden></div>
+      <div id="db-status" hidden></div>
     </div>
   </main>
 
@@ -292,7 +269,7 @@
       const btn = document.getElementById("open-app-btn");
       pendingTrackId = trackId;
       btn.href = "https://open.spotify.com/track/" + trackId;
-      btn.textContent = label || "▶ In Spotify abspielen";
+      btn.textContent = label || "▶ Abspielen";
       btn.classList.remove("hidden");
       document.getElementById("open-app-hint").classList.remove("hidden");
     }
@@ -321,7 +298,7 @@
         // Equalizer-Balken
         c => `<svg viewBox="0 0 64 64"><rect x="6" y="28" width="10" height="30" rx="5" fill="${c}"/><rect x="21" y="10" width="10" height="48" rx="5" fill="${c}"/><rect x="36" y="20" width="10" height="38" rx="5" fill="${c}"/><rect x="51" y="34" width="10" height="24" rx="5" fill="${c}"/></svg>`,
       ];
-      const count = window.innerWidth < 500 ? 14 : 22;
+      const count = window.innerWidth < 500 ? 10 : 16;
       let html = "";
       for (let i = 0; i < count; i++) {
         const size = 26 + Math.random() * 58;
@@ -329,7 +306,7 @@
         const delay = -Math.random() * dur;
         const left = Math.random() * 100;
         const spin = (Math.random() < 0.5 ? -1 : 1) * (60 + Math.random() * 300);
-        const op = 0.25 + Math.random() * 0.45;
+        const op = 0.18 + Math.random() * 0.3;
         const shape = shapes[i % shapes.length];
         const color = colors[Math.floor(Math.random() * colors.length)];
         html += `<div class="floater" style="left:${left}%;width:${size}px;height:${size}px;opacity:${op};animation-duration:${dur}s;animation-delay:${delay}s;--spin:${spin}deg">${shape(color)}</div>`;
@@ -601,7 +578,7 @@
         if (!devRes.ok) {
           const err = await devRes.json().catch(() => ({}));
           setStatus(explainSpotifyError(devRes.status, err.error?.message), "error");
-          showOpenInApp(resolved.trackId, "Stattdessen in Spotify-App öffnen");
+          showOpenInApp(resolved.trackId, "In Spotify-App öffnen");
           return;
         }
 
@@ -626,13 +603,13 @@
         } else {
           const err = await playRes.json().catch(() => ({}));
           setStatus(explainSpotifyError(playRes.status, err.error?.message), "error");
-          showOpenInApp(resolved.trackId, "Stattdessen in Spotify-App öffnen");
+          showOpenInApp(resolved.trackId, "In Spotify-App öffnen");
         }
       } catch (err) {
         console.error(err);
         if (err.message !== "Sitzung abgelaufen") {
           setStatus("Verbindungsfehler zu Spotify.", "error");
-          showOpenInApp(resolved.trackId, "Stattdessen in Spotify-App öffnen");
+          showOpenInApp(resolved.trackId, "In Spotify-App öffnen");
         }
       }
     }

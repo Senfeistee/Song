@@ -1,4 +1,4 @@
-# Hitster – Familien-Edition
+# Zeitsprung – Familien-Edition
 
 Alles läuft auf GitHub Pages:
 

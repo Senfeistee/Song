@@ -362,7 +362,7 @@
     const cxF = sx + L / 2, cyF = yFront + Ws / 2;
     let rings = '';
     for (let i = 1; i <= 6; i++) rings += `<circle cx="${f(cxF)}" cy="${f(cyF)}" r="${f(Ws * 0.075 * i)}" fill="none" stroke="${C.light}" stroke-opacity="${f(0.28 - i * 0.025)}" stroke-width="0.22"/>`;
-    const imgW = L * 1.02, imgH = imgW / 1.206;
+    const imgH = Ws * 1.02, imgW = imgH * 0.829;   // Bild aufrecht, wie die Schrift
     const bigSize = Math.min(11, (L * 0.78) / (big.length * 0.78));
     const ty = yFront + Ws * 0.66;
     const front = `

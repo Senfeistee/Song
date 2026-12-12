@@ -262,6 +262,12 @@
       <image href="${img}" x="${f(cx - w / 2)}" y="${f(cy - h / 2)}" width="${f(w)}" height="${f(h)}" preserveAspectRatio="xMidYMid meet"/>`;
   }
 
+  // Kopf-Icon (Mann mit Brille und Bart) statt der Schallplatte
+  function faceIcon(cx, cy, h) {
+    const w = h * 0.868;
+    return `<image href="face.png" x="${f(cx - w / 2)}" y="${f(cy - h / 2)}" width="${f(w)}" height="${f(h)}" preserveAspectRatio="xMidYMid meet"/>`;
+  }
+
   function vinylSmall(cx, cy, r) {
     let rings = '';
     for (let rr = r * 0.45; rr < r * 0.95; rr += 0.9) rings += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(rr)}" fill="none" stroke="#2a2433" stroke-width="0.2"/>`;
@@ -383,7 +389,7 @@
       const cx = sx + L / 2, cy = y + Hs / 2, k = rot ? -1 : 1;
       return `${scene(q, seed, { density: 0.8 })}
         <g transform="rotate(${rot} ${f(cx)} ${f(cy)})">
-          ${vinylSmall(cx, cy - Hs * 0.2, Math.min(7, Hs * 0.13))}
+          ${faceIcon(cx, cy - Hs * 0.2, Math.min(15, Hs * 0.27))}
           ${text(cx, cy + Hs * 0.04, d.name, Math.min(8, Hs * 0.18), { weight: 900, spacing: -0.3 })}
           ${pill(cx, cy + Hs * 0.24, d.count + ' Songs', Math.min(3, Hs * 0.065))}
         </g>`;

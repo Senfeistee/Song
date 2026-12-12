@@ -11,11 +11,12 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: var(--bg); color: #fff; font-family: 'Figtree', system-ui, sans-serif; }
 
-    .controls { max-width: 900px; margin: 0 auto; padding: 28px 20px 10px; }
+    .controls {
+      max-width: 900px; margin: 0 auto; padding: 28px 20px 10px;
+    }
     h1 { font-size: 2.2rem; font-weight: 900; letter-spacing: -0.04em; }
     h1 span { color: var(--purple-light); }
     .lead { color: var(--muted); font-weight: 600; margin: 6px 0 20px; line-height: 1.45; }
-    .lead b { color: #fff; }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
     label { display: block; font-size: 0.85rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
@@ -30,7 +31,6 @@
       display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
       padding: 14px 26px; border-radius: 999px; border: none; font: 800 1rem 'Figtree', sans-serif; color: #fff;
       background: linear-gradient(135deg, var(--purple), var(--purple-deep)); box-shadow: 0 10px 30px rgba(139,92,246,0.35);
-      text-decoration: none;
     }
     .btn.ghost { background: rgba(139,92,246,0.14); border: 1px solid rgba(196,168,255,0.35); box-shadow: none; }
     .row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; align-items: center; }
@@ -40,14 +40,16 @@
     .steps ol { padding-left: 20px; color: var(--muted); font-weight: 600; line-height: 1.6; font-size: 0.92rem; }
     .steps b { color: #fff; }
 
-    .sizes { margin-top: 14px; color: var(--muted); font-weight: 700; font-size: 0.9rem; line-height: 1.5; }
+    .sizes { margin-top: 14px; color: var(--muted); font-weight: 700; font-size: 0.9rem; }
     .sizes b { color: var(--purple-light); }
-    .warn { color: #ff6b8b; }
 
-    .preview-wrap { width: 100%; overflow-x: auto; }
-    .pages { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 24px 12px 60px; min-width: min-content; }
-    .page { width: 210mm; height: 297mm; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.5); flex: none; overflow: hidden; }
+    .pages { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 24px 12px 60px; }
+    .page {
+      width: 210mm; height: 297mm; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      flex: none; overflow: hidden;
+    }
     .page svg { display: block; width: 210mm; height: 297mm; }
+    .preview-wrap { width: 100%; overflow-x: auto; display: flex; justify-content: center; }
 
     @page { size: A4 portrait; margin: 0; }
     @media print {
@@ -64,18 +66,9 @@
 
 <div class="controls">
   <h1>Ohrwurm <span>Box</span></h1>
-  <p class="lead"><b>Klappdeckel-Box:</b> Die Karten stehen hochkant, der Deckel ist hinten angeklebt und klappt nach hinten auf. Vorne gibt es eine Daumenmulde zum Rausziehen. Zwei A4-Seiten zum Ausdrucken, Ausschneiden, Falten und Kleben.</p>
+  <p class="lead">Plattenhülle mit Schublade für deine Karten – zwei A4-Seiten zum Ausdrucken, Ausschneiden, Falten und Kleben.</p>
 
   <div class="grid">
-    <div>
-      <label for="fStack">Dicke Kartenstapel (mm)</label>
-      <input id="fStack" type="number" value="70" min="10" max="120" step="1" />
-      <div class="help">Alle Karten flach aufeinanderlegen und die Höhe messen.</div>
-    </div>
-    <div>
-      <label for="fCard">Kartengröße (mm)</label>
-      <input id="fCard" type="number" value="65" min="40" max="90" step="1" />
-    </div>
     <div>
       <label for="fName">Name auf der Box</label>
       <input id="fName" type="text" value="OHRWURM" maxlength="14" />
@@ -85,7 +78,16 @@
       <input id="fSub" type="text" value="Das Musik-Quiz" maxlength="28" />
     </div>
     <div>
-      <label for="fCount">Anzahl Songs</label>
+      <label for="fStack">Höhe der Schublade innen (mm)</label>
+      <input id="fStack" type="number" value="49" min="10" max="80" step="1" />
+      <div class="help">150 Karten sind ca. 48 mm hoch – 49 mm gibt etwas Luft.</div>
+    </div>
+    <div>
+      <label for="fCard">Kartengröße (mm)</label>
+      <input id="fCard" type="number" value="65" min="40" max="100" step="1" />
+    </div>
+    <div>
+      <label for="fCount">Anzahl Songs (Rückseite)</label>
       <input id="fCount" type="number" value="150" min="1" step="1" />
     </div>
     <div>
@@ -100,265 +102,254 @@
 
   <div class="row">
     <button class="btn" onclick="window.print()">🖨️ Drucken (A4, 100 %)</button>
-    <a class="btn ghost" href="../karten/">Zum Kartengenerator</a>
+    <a class="btn ghost" href="../karten/" style="text-decoration:none">Zum Kartengenerator</a>
   </div>
 
   <div class="steps">
     <h2>So geht's</h2>
     <ol>
-      <li>Drucken mit <b>„Tatsächliche Größe“ bzw. 100 %</b>. Der Prüfbalken unten muss <b>genau 5 cm</b> lang sein.</li>
-      <li>Am besten auf <b>Fotokarton (160–250 g/m²)</b>. Für den Test geht normales Papier.</li>
-      <li><b>Durchgezogene Linien</b> schneiden, <b>gestrichelte Linien</b> mit Lineal vorritzen und falten.</li>
-      <li><b>Unterteil (Seite 1):</b> Vorder-, Rück- und linke Wand hochklappen, die weißen Laschen der Vorder- und Rückwand innen an die linke Wand kleben.</li>
-      <li><b>Rechte Wand (Seite 2):</b> von außen gegen die weißen Laschen rechts kleben (Bodenlasche und die zwei Wandlaschen).</li>
-      <li><b>Deckel (Seite 2):</b> die weiße Scharnierlasche außen oben an die Rückwand kleben (Falz genau an der Oberkante). Zum Schließen den Deckel zuklappen und die Einstecklasche innen hinter die Vorderwand schieben.</li>
+      <li>Drucken mit <b>„Tatsächliche Größe“ bzw. 100 %</b> (nicht „An Seite anpassen“). Der Prüfbalken unten muss <b>genau 5 cm</b> lang sein.</li>
+      <li>Am besten auf <b>Fotokarton oder dickes Papier (160–250 g/m²)</b> drucken. Für den Test geht normales Papier.</li>
+      <li>Entlang der <b>durchgezogenen Linien</b> schneiden. Die <b>gestrichelten Linien</b> mit Lineal und stumpfem Messerrücken vorritzen und falten.</li>
+      <li><b>Schublade:</b> Wände hochklappen, weiße Laschen nach innen falten und an die Seitenwände kleben.</li>
+      <li><b>Hülle:</b> zur Röhre falten, die weiße Lasche an der Vorderseite innen an „Seite B“ kleben. Schublade hineinschieben – mit den Griffmulden an der Unterseite schiebst du sie raus.</li>
     </ol>
   </div>
 </div>
 
-<div class="preview-wrap"><div class="pages" id="pages"></div></div>
+<div class="preview-wrap">
+  <div class="pages" id="pages"></div>
+</div>
 
 <script>
   const $ = id => document.getElementById(id);
   const NS = 'http://www.w3.org/2000/svg';
   const SCANNER_URL = 'https://senfeistee.github.io/Song/';
-  const C = { deep: '#1a1030', purple: '#8b5cf6', purpleDeep: '#6d28d9', light: '#c4a8ff', pink: '#ff4b8b', cut: '#111', fold: '#555' };
   let iconData = null;
 
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const f = n => +(+n).toFixed(2);
+  const C = {
+    deep: '#1a1030', purple: '#8b5cf6', purpleDeep: '#6d28d9', light: '#c4a8ff', pink: '#ff4b8b',
+    cut: '#111', fold: '#555'
+  };
 
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const f = n => +n.toFixed(2);
+
+  // ---------- gemeinsame Bausteine ----------
   function defs() {
-    return `<defs>
+    return `
+    <defs>
       <linearGradient id="gPanel" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="${C.purple}"/><stop offset="0.55" stop-color="${C.purpleDeep}"/><stop offset="1" stop-color="${C.deep}"/>
+        <stop offset="0" stop-color="${C.purple}"/>
+        <stop offset="0.55" stop-color="${C.purpleDeep}"/>
+        <stop offset="1" stop-color="${C.deep}"/>
       </linearGradient>
-      <linearGradient id="gSide" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="${C.purpleDeep}"/><stop offset="1" stop-color="${C.deep}"/>
+      <linearGradient id="gSide" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="${C.purpleDeep}"/>
+        <stop offset="1" stop-color="${C.deep}"/>
       </linearGradient>
       <radialGradient id="gGlow" cx="0.75" cy="0.3" r="0.8">
-        <stop offset="0" stop-color="${C.pink}" stop-opacity="0.45"/><stop offset="1" stop-color="${C.pink}" stop-opacity="0"/>
+        <stop offset="0" stop-color="${C.pink}" stop-opacity="0.45"/>
+        <stop offset="1" stop-color="${C.pink}" stop-opacity="0"/>
       </radialGradient>
+      <pattern id="grooves" width="1.2" height="1.2" patternUnits="userSpaceOnUse">
+        <rect width="1.2" height="1.2" fill="#141018"/>
+      </pattern>
     </defs>`;
   }
 
-  function text(x, y, str, size, o = {}) {
-    const { weight = 800, fill = '#fff', anchor = 'middle', rotate = 0, spacing = 0, opacity = 1 } = o;
+  function calibration(x, y) {
+    let ticks = '';
+    for (let i = 0; i <= 50; i += 10) ticks += `<line x1="${x + i}" y1="${y - 1.6}" x2="${x + i}" y2="${y + 1.6}" stroke="#000" stroke-width="0.25"/>`;
+    return `
+      <line x1="${x}" y1="${y}" x2="${x + 50}" y2="${y}" stroke="#000" stroke-width="0.5"/>${ticks}
+      <text x="${x + 54}" y="${y + 1.2}" font-size="2.8" font-family="Figtree, sans-serif" font-weight="700" fill="#000">Prüfbalken: muss genau 5 cm lang sein (Druck auf 100 %)</text>`;
+  }
+
+  function legend(x, y) {
+    return `
+      <line x1="${x}" y1="${y}" x2="${x + 10}" y2="${y}" stroke="${C.cut}" stroke-width="0.35"/>
+      <text x="${x + 12}" y="${y + 1}" font-size="2.8" font-family="Figtree, sans-serif" font-weight="700" fill="#000">schneiden</text>
+      <line x1="${x + 34}" y1="${y}" x2="${x + 44}" y2="${y}" stroke="${C.fold}" stroke-width="0.3" stroke-dasharray="1.6 1.2"/>
+      <text x="${x + 46}" y="${y + 1}" font-size="2.8" font-family="Figtree, sans-serif" font-weight="700" fill="#000">falten</text>
+      <rect x="${x + 64}" y="${y - 2}" width="6" height="4" fill="#fff" stroke="#999" stroke-width="0.25"/>
+      <text x="${x + 72}" y="${y + 1}" font-size="2.8" font-family="Figtree, sans-serif" font-weight="700" fill="#000">Klebelasche</text>`;
+  }
+
+  function header(title, sub) {
+    return `
+      <text x="12" y="13" font-size="5.5" font-family="Figtree, sans-serif" font-weight="900" fill="#111">${esc(title)}</text>
+      <text x="12" y="18.5" font-size="3" font-family="Figtree, sans-serif" font-weight="600" fill="#555">${esc(sub)}</text>`;
+  }
+
+  function text(x, y, str, size, opts = {}) {
+    const { weight = 800, fill = '#fff', anchor = 'middle', rotate = 0, spacing = 0, opacity = 1 } = opts;
     const tr = rotate ? ` transform="rotate(${rotate} ${f(x)} ${f(y)})"` : '';
     return `<text x="${f(x)}" y="${f(y)}" font-size="${f(size)}" font-family="Figtree, sans-serif" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="middle" letter-spacing="${spacing}" opacity="${opacity}"${tr}>${esc(str)}</text>`;
   }
 
-  function header(title, sub) {
-    return `<text x="12" y="13" font-size="5.5" font-family="Figtree, sans-serif" font-weight="900" fill="#111">${esc(title)}</text>
-      <text x="12" y="18.5" font-size="3" font-family="Figtree, sans-serif" font-weight="600" fill="#555">${esc(sub)}</text>`;
-  }
-
-  function legend(x, y) {
-    return `<line x1="${x}" y1="${y}" x2="${x + 10}" y2="${y}" stroke="${C.cut}" stroke-width="0.35"/>
-      <text x="${x + 12}" y="${y + 1}" font-size="2.8" font-family="Figtree, sans-serif" font-weight="700">schneiden</text>
-      <line x1="${x + 34}" y1="${y}" x2="${x + 44}" y2="${y}" stroke="${C.fold}" stroke-width="0.3" stroke-dasharray="1.6 1.2"/>
-      <text x="${x + 46}" y="${y + 1}" font-size="2.8" font-family="Figtree, sans-serif" font-weight="700">falten</text>
-      <rect x="${x + 64}" y="${y - 2}" width="6" height="4" fill="#fff" stroke="#999" stroke-width="0.25"/>
-      <text x="${x + 72}" y="${y + 1}" font-size="2.8" font-family="Figtree, sans-serif" font-weight="700">Klebelasche</text>`;
-  }
-
-  function calibration(x, y) {
-    let t = '';
-    for (let i = 0; i <= 50; i += 10) t += `<line x1="${x + i}" y1="${y - 1.6}" x2="${x + i}" y2="${y + 1.6}" stroke="#000" stroke-width="0.25"/>`;
-    return `<line x1="${x}" y1="${y}" x2="${x + 50}" y2="${y}" stroke="#000" stroke-width="0.5"/>${t}
-      <text x="${x + 54}" y="${y + 1.2}" font-size="2.8" font-family="Figtree, sans-serif" font-weight="700">Prüfbalken: muss genau 5 cm lang sein (Druck auf 100 %)</text>`;
-  }
-
-  function notes(x, y, s, op) {
-    return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(s)})" fill="#fff" opacity="${op}">
-      <path d="M3 0 L10 -2 L10 7.2 A2.2 1.7 0 1 1 8.6 5.6 L8.6 1 L4.4 2.2 L4.4 8.2 A2.2 1.7 0 1 1 3 6.6 Z"/></g>`;
-  }
-
-  function vinyl(cx, cy, r) {
+  function vinyl(cx, cy, r, id) {
     let rings = '';
     for (let rr = r * 0.42; rr < r * 0.97; rr += 1.1) rings += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(rr)}" fill="none" stroke="#2a2433" stroke-width="0.25"/>`;
     const lr = r * 0.36;
     const label = iconData
-      ? `<clipPath id="labelClip"><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(lr)}"/></clipPath>
-         <image href="${iconData}" x="${f(cx - lr)}" y="${f(cy - lr)}" width="${f(lr * 2)}" height="${f(lr * 2)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#labelClip)"/>`
-      : `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(lr)}" fill="${C.light}"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(lr * 0.72)}" fill="${C.purple}"/>`;
-    return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="#141018"/>${rings}
+      ? `<clipPath id="lc${id}"><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(lr)}"/></clipPath>
+         <image href="${iconData}" x="${f(cx - lr)}" y="${f(cy - lr)}" width="${f(lr * 2)}" height="${f(lr * 2)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#lc${id})"/>`
+      : `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(lr)}" fill="${C.light}"/>
+         <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(lr * 0.72)}" fill="${C.purple}"/>`;
+    return `
+      <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="#141018"/>
+      ${rings}
       <path d="M ${f(cx - r * 0.7)} ${f(cy - r * 0.7)} A ${f(r)} ${f(r)} 0 0 1 ${f(cx + r * 0.2)} ${f(cy - r * 0.98)}" stroke="#fff" stroke-opacity="0.12" stroke-width="${f(r * 0.18)}" fill="none"/>
-      ${label}<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(Math.max(0.9, r * 0.035))}" fill="#0c0a12"/>`;
+      ${label}
+      <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(Math.max(0.9, r * 0.035))}" fill="#0c0a12"/>`;
   }
 
-  const rect = (q, fill) => `<rect x="${f(q.x)}" y="${f(q.y)}" width="${f(q.w)}" height="${f(q.h)}" fill="${fill}"/>`;
-  const poly = (pts, fill) => `<polygon points="${pts.map(p => p.map(f).join(',')).join(' ')}" fill="${fill}"/>`;
-  const fold = (x1, y1, x2, y2) => `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${C.fold}" stroke-width="0.3" stroke-dasharray="1.6 1.2"/>`;
-  const cutPath = d => `<path d="${d}" fill="none" stroke="${C.cut}" stroke-width="0.35" stroke-linejoin="round"/>`;
-
-  // Fläche gedreht gestalten: fn bekommt ein lokales, aufrechtes Rechteck (für ±90° mit vertauschten Seiten)
-  function rotPanel(q, rot, fn) {
-    const cx = q.x + q.w / 2, cy = q.y + q.h / 2;
-    const sw = rot % 180 !== 0;
-    const w = sw ? q.h : q.w, h = sw ? q.w : q.h;
-    const local = { x: cx - w / 2, y: cy - h / 2, w, h };
-    return `<g transform="rotate(${rot} ${f(cx)} ${f(cy)})">${fn(local)}</g>`;
+  function notes(x, y, s, fill, op) {
+    return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(s)})" fill="${fill}" opacity="${op}">
+      <path d="M3 0 L10 -2 L10 7.2 A2.2 1.7 0 1 1 8.6 5.6 L8.6 1 L4.4 2.2 L4.4 8.2 A2.2 1.7 0 1 1 3 6.6 Z"/></g>`;
   }
 
-  // ---------- Seite 1: Unterteil (Boden, Vorder-, Rück- und linke Wand) ----------
-  function pageBody(d) {
-    const { W, D, H, Hf } = d;
-    const tw = 12, tb = 12;
-    const ox = (210 - (H + W + tb)) / 2;
-    const oy = Math.max(32, (297 - (H + D + Hf)) / 2 - 2);
-    const bx = ox + H, by = oy + H, yb = by + D + Hf;
-    const cx = bx + W / 2, r = d.notch;
+  // ---------- Seite 1: Schublade ----------
+  function pageTray(d) {
+    const { W, D, H } = d;
+    const tw = Math.min(14, H - 3);
+    const ox = (210 - (W + 2 * H)) / 2;
+    const oy = Math.max(32, (297 - (D + 2 * H)) / 2 - 6);
+    const bx = ox + H, by = oy + H;
 
     const outline = [
-      `M ${f(bx)} ${f(oy)}`, `L ${f(bx + W)} ${f(oy)}`,
-      `L ${f(bx + W + tw)} ${f(oy + 3)}`, `L ${f(bx + W + tw)} ${f(by - 2)}`, `L ${f(bx + W)} ${f(by - 0.5)}`,
-      `L ${f(bx + W)} ${f(by)}`,
-      `L ${f(bx + W + tb)} ${f(by + 3)}`, `L ${f(bx + W + tb)} ${f(by + D - 3)}`, `L ${f(bx + W)} ${f(by + D)}`,
-      `L ${f(bx + W)} ${f(by + D + 0.5)}`, `L ${f(bx + W + tw)} ${f(by + D + 2)}`, `L ${f(bx + W + tw)} ${f(yb - 3)}`, `L ${f(bx + W)} ${f(yb)}`,
-      `L ${f(cx + r)} ${f(yb)}`, `A ${f(r)} ${f(r)} 0 0 0 ${f(cx - r)} ${f(yb)}`,
-      `L ${f(bx)} ${f(yb)}`,
-      `L ${f(bx - tw)} ${f(yb - 3)}`, `L ${f(bx - tw)} ${f(by + D + 2)}`, `L ${f(bx)} ${f(by + D + 0.5)}`,
-      `L ${f(bx)} ${f(by + D)}`, `L ${f(ox)} ${f(by + D)}`, `L ${f(ox)} ${f(by)}`, `L ${f(bx)} ${f(by)}`,
-      `L ${f(bx)} ${f(by - 0.5)}`, `L ${f(bx - tw)} ${f(by - 2)}`, `L ${f(bx - tw)} ${f(oy + 3)}`, 'Z'
-    ].join(' ');
+      [bx, oy], [bx + W, oy],
+      [bx + W + tw, oy + 3], [bx + W + tw, oy + H - 1.5], [bx + W, oy + H - 0.5],
+      [bx + W, by], [bx + W + H, by], [bx + W + H, by + D], [bx + W, by + D],
+      [bx + W, by + D + 0.5], [bx + W + tw, by + D + 1.5], [bx + W + tw, by + D + H - 3], [bx + W, by + D + H],
+      [bx, by + D + H],
+      [bx - tw, by + D + H - 3], [bx - tw, by + D + 1.5], [bx, by + D + 0.5],
+      [bx, by + D], [ox, by + D], [ox, by], [bx, by],
+      [bx, oy + H - 0.5], [bx - tw, oy + H - 1.5], [bx - tw, oy + 3]
+    ].map(p => p.map(f).join(' ')).join(' L ');
 
-    const base = { x: bx, y: by, w: W, h: D };
-    const back = { x: bx, y: oy, w: W, h: H };
-    const front = { x: bx, y: by + D, w: W, h: Hf };
-    const left = { x: ox, y: by, w: H, h: D };
-
+    const tab = pts => `<polygon points="${pts.map(p => p.map(f).join(',')).join(' ')}" fill="#fff"/>`;
     const tabs = [
-      poly([[bx + W, oy], [bx + W + tw, oy + 3], [bx + W + tw, by - 2], [bx + W, by - 0.5]], '#fff'),
-      poly([[bx + W, by], [bx + W + tb, by + 3], [bx + W + tb, by + D - 3], [bx + W, by + D]], '#fff'),
-      poly([[bx + W, by + D + 0.5], [bx + W + tw, by + D + 2], [bx + W + tw, yb - 3], [bx + W, yb]], '#fff'),
-      poly([[bx, by + D + 0.5], [bx - tw, by + D + 2], [bx - tw, yb - 3], [bx, yb]], '#fff'),
-      poly([[bx, by - 0.5], [bx - tw, by - 2], [bx - tw, oy + 3], [bx, oy]], '#fff'),
-      text(bx + W + tw / 2, oy + H / 2, 'an rechte Wand', 2.2, { fill: '#999', weight: 700, rotate: 90 }),
-      text(bx + W + tb / 2, by + D / 2, 'an rechte Wand', 2.2, { fill: '#999', weight: 700, rotate: 90 }),
-      text(bx + W + tw / 2, by + D + Hf / 2, 'an rechte Wand', 2.2, { fill: '#999', weight: 700, rotate: 90 }),
-      text(bx - tw / 2, by + D + Hf / 2, 'innen an linke Wand', 2.2, { fill: '#999', weight: 700, rotate: -90 }),
-      text(bx - tw / 2, oy + H / 2, 'innen an linke Wand', 2.2, { fill: '#999', weight: 700, rotate: -90 })
+      tab([[bx + W, oy], [bx + W + tw, oy + 3], [bx + W + tw, oy + H - 1.5], [bx + W, oy + H - 0.5]]),
+      tab([[bx + W, by + D + 0.5], [bx + W + tw, by + D + 1.5], [bx + W + tw, by + D + H - 3], [bx + W, by + D + H]]),
+      tab([[bx, by + D + 0.5], [bx - tw, by + D + 1.5], [bx - tw, by + D + H - 3], [bx, by + D + H]]),
+      tab([[bx, oy + H - 0.5], [bx - tw, oy + H - 1.5], [bx - tw, oy + 3], [bx, oy]])
+    ].join('');
+    const tabText = [
+      text(bx + W + tw / 2, oy + H / 2, 'kleben', 2.4, { fill: '#999', weight: 700, rotate: 90 }),
+      text(bx + W + tw / 2, by + D + H / 2, 'kleben', 2.4, { fill: '#999', weight: 700, rotate: 90 }),
+      text(bx - tw / 2, by + D + H / 2, 'kleben', 2.4, { fill: '#999', weight: 700, rotate: -90 }),
+      text(bx - tw / 2, oy + H / 2, 'kleben', 2.4, { fill: '#999', weight: 700, rotate: -90 })
     ].join('');
 
-    // Rückwand: Schrift nach oben (von der Bodenkante weg). Oberste 15 mm verdeckt die Deckel-Scharnierlasche.
-    const qr = Math.min(30, H - 15 - 18);
-    const qrUrl = `https://quickchart.io/qr?size=400&margin=1&dark=1a1030&light=ffffff&text=${encodeURIComponent(SCANNER_URL)}`;
-    const qy = oy + 15 + (H - 15 - qr - 12) / 2;
-    const backArt = `
-      ${rect(back, 'url(#gSide)')}
-      <rect x="${f(bx + 1)}" y="${f(oy + 1)}" width="${f(W - 2)}" height="13" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="0.25" stroke-dasharray="1 1"/>
-      ${text(cx, oy + 7.5, 'hier wird der Deckel angeklebt', 2.2, { weight: 700, opacity: 0.55 })}
-      <rect x="${f(cx - qr / 2 - 1.8)}" y="${f(qy - 1.8)}" width="${f(qr + 3.6)}" height="${f(qr + 3.6)}" rx="2" fill="#fff"/>
-      <image href="${qrUrl}" x="${f(cx - qr / 2)}" y="${f(qy)}" width="${f(qr)}" height="${f(qr)}"/>
-      ${text(cx, qy + qr + 6, 'Scannen & los geht\'s', 3.4, { weight: 900 })}
-      ${text(cx, qy + qr + 10.5, 'Karte scannen · hören · Jahr raten', 2.3, { weight: 600, fill: C.light })}`;
-
-    // Vorderwand: hängt unten am Boden → Schrift um 180° gedreht. Mulde ist im Aufbau oben.
-    const frontArt = rect(front, 'url(#gSide)') + rotPanel(front, 180, q => `
-      ${text(q.x + q.w / 2, q.y + q.h - 13, d.sub, Math.min(4, q.w * 0.06), { weight: 800, fill: C.light })}
-      ${text(q.x + q.w / 2, q.y + q.h - 7, '♪ ' + d.count + ' Songs ♪', 2.8, { weight: 700, opacity: 0.8 })}`);
-
-    // Linke Wand: Schrift zeigt nach links (von der Bodenkante weg)
-    const leftArt = rect(left, 'url(#gSide)') + rotPanel(left, -90, q => `
-      ${text(q.x + q.w / 2, q.y + q.h / 2 - 3, d.name, Math.min(8, q.w / (d.name.length * 0.8)), { weight: 900, spacing: 0.8 })}
-      ${text(q.x + q.w / 2, q.y + q.h / 2 + 5, d.sub, 3, { weight: 700, fill: C.light })}`);
-
-    const baseArt = `${rect(base, 'url(#gPanel)')}
-      ${text(cx, by + D / 2, 'Boden', 3, { weight: 700, opacity: 0.35 })}`;
+    const panels = `
+      <rect x="${f(bx)}" y="${f(by)}" width="${f(W)}" height="${f(D)}" fill="url(#gPanel)"/>
+      <rect x="${f(bx)}" y="${f(by)}" width="${f(W)}" height="${f(D)}" fill="url(#gGlow)"/>
+      ${notes(bx + W * 0.18, by + D * 0.3, 0.9, '#fff', 0.18)}
+      ${notes(bx + W * 0.66, by + D * 0.62, 1.2, '#fff', 0.14)}
+      ${text(bx + W / 2, by + D / 2, d.name, Math.min(9, W / (d.name.length * 0.62)), { weight: 900, opacity: 0.25, spacing: 0.4 })}
+      <rect x="${f(bx)}" y="${f(oy)}" width="${f(W)}" height="${f(H)}" fill="url(#gSide)"/>
+      <rect x="${f(bx)}" y="${f(by + D)}" width="${f(W)}" height="${f(H)}" fill="url(#gSide)"/>
+      <rect x="${f(ox)}" y="${f(by)}" width="${f(H)}" height="${f(D)}" fill="url(#gSide)"/>
+      <rect x="${f(bx + W)}" y="${f(by)}" width="${f(H)}" height="${f(D)}" fill="url(#gSide)"/>
+      ${text(bx + W / 2, oy + H / 2, d.name, Math.min(7, H * 0.32), { weight: 900, spacing: 0.6 })}
+      ${text(bx + W / 2, by + D + H / 2, d.name, Math.min(7, H * 0.32), { weight: 900, spacing: 0.6, rotate: 180 })}
+      ${text(ox + H / 2, by + D / 2, '♪  ♫  ♪', Math.min(6, H * 0.25), { rotate: -90, opacity: 0.55 })}
+      ${text(bx + W + H / 2, by + D / 2, '♪  ♫  ♪', Math.min(6, H * 0.25), { rotate: 90, opacity: 0.55 })}`;
 
     const folds = [
-      fold(bx, by, bx + W, by), fold(bx, by + D, bx + W, by + D), fold(bx, by, bx, by + D), fold(bx + W, by, bx + W, by + D),
-      fold(bx, oy, bx, by - 0.5), fold(bx + W, oy, bx + W, by - 0.5),
-      fold(bx, by + D + 0.5, bx, yb), fold(bx + W, by + D + 0.5, bx + W, yb)
-    ].join('');
+      [bx, by, bx + W, by], [bx, by + D, bx + W, by + D], [bx, by, bx, by + D], [bx + W, by, bx + W, by + D],
+      [bx, oy, bx, oy + H - 0.5], [bx + W, oy, bx + W, oy + H - 0.5],
+      [bx, by + D + 0.5, bx, by + D + H], [bx + W, by + D + 0.5, bx + W, by + D + H]
+    ].map(([x1, y1, x2, y2]) => `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${C.fold}" stroke-width="0.3" stroke-dasharray="1.6 1.2"/>`).join('');
 
     return `<svg xmlns="${NS}" viewBox="0 0 210 297" width="210mm" height="297mm">${defs()}
-      ${header(`${d.name} Box – Seite 1/2: Unterteil`, `Innen ${f(W)} × ${f(D)} mm, ${f(H)} mm hoch · Vorderwand ${f(Hf)} mm mit Daumenmulde`)}
-      ${legend(12, 24)}
-      <clipPath id="clipBody"><path d="${outline}"/></clipPath>
-      <g clip-path="url(#clipBody)">${tabs}${baseArt}${backArt}${frontArt}${leftArt}</g>
-      ${folds}${cutPath(outline)}
-      ${text(bx + W / 2, oy - 4, '▲ Rückwand', 2.6, { fill: '#888', weight: 700 })}
-      ${text(bx + W / 2, yb + 5, '▼ Vorderwand (mit Daumenmulde)', 2.6, { fill: '#888', weight: 700 })}
+      ${header(`${d.name} Box – Seite 1/2: Schublade`, `Innenmaß ${f(W)} × ${f(D)} × ${f(H)} mm · für Karten ${d.card} × ${d.card} mm`)}
+      ${tabs}${tabText}${panels}${folds}
+      <path d="M ${outline} Z" fill="none" stroke="${C.cut}" stroke-width="0.35" stroke-linejoin="round"/>
+      ${legend(12, 23.5)}
       ${calibration(12, 290)}
     </svg>`;
   }
 
-  // ---------- Seite 2: Deckel + rechte Wand ----------
-  function pageLid(d) {
-    const { W, D, H, Lf } = d;
-    const Lw = W + 1, Dl = D + 1, hinge = 15, tongue = 12;
-    const total = hinge + Dl + Lf + tongue;
-    const gap = 16;
-    const lx = (210 - (Lw + gap + H)) / 2;
-    const ly = Math.max(34, (297 - total) / 2 - 2);
-    const y1 = ly + hinge, y2 = y1 + Dl, y3 = y2 + Lf, y4 = y3 + tongue;
+  // ---------- Seite 2: Hülle ----------
+  function pageSleeve(d) {
+    const { Ws, Hs, L } = d;
+    const glue = 11;
+    const total = glue + Ws + Hs + Ws + Hs;
+    const sx = (210 - L) / 2;
+    const sy = Math.max(28, (297 - total) / 2 - 2);
+    // Bänder von oben nach unten: Klebelasche, Vorderseite, Seite A, Rückseite, Seite B
+    const yGlue = sy, yFront = sy + glue, ySideA = yFront + Ws, yBack = ySideA + Hs, ySideB = yBack + Ws, yEnd = ySideB + Hs;
+    const nr = Math.min(9, Ws * 0.13); // Griffmulde
 
-    const outline = [
-      `M ${f(lx + 3)} ${f(ly)}`, `L ${f(lx + Lw - 3)} ${f(ly)}`, `L ${f(lx + Lw)} ${f(y1)}`,
-      `L ${f(lx + Lw)} ${f(y2)}`, `L ${f(lx + Lw - 1)} ${f(y2)}`, `L ${f(lx + Lw - 1)} ${f(y3)}`,
-      `L ${f(lx + Lw - 3)} ${f(y3)}`, `L ${f(lx + Lw - 5)} ${f(y4 - 1)}`, `Q ${f(lx + Lw - 5.5)} ${f(y4)} ${f(lx + Lw - 7)} ${f(y4)}`,
-      `L ${f(lx + 7)} ${f(y4)}`, `Q ${f(lx + 5.5)} ${f(y4)} ${f(lx + 5)} ${f(y4 - 1)}`, `L ${f(lx + 3)} ${f(y3)}`,
-      `L ${f(lx + 1)} ${f(y3)}`, `L ${f(lx + 1)} ${f(y2)}`, `L ${f(lx)} ${f(y2)}`, `L ${f(lx)} ${f(y1)}`, 'Z'
-    ].join(' ');
+    // Umriss mit Griffmulden an beiden offenen Enden – nur auf der Rückseite (Unterseite der Box)
+    const xL = sx, xR = sx + L;
+    const fc = yFront + Ws / 2, bc = yBack + Ws / 2;
+    const P = [];
+    P.push(`M ${f(xL + 2)} ${f(yGlue)}`, `L ${f(xR - 2)} ${f(yGlue)}`, `L ${f(xR)} ${f(yFront)}`);
+    P.push(`L ${f(xR)} ${f(bc - nr)}`, `A ${f(nr)} ${f(nr)} 0 0 0 ${f(xR)} ${f(bc + nr)}`);
+    P.push(`L ${f(xR)} ${f(yEnd)}`, `L ${f(xL)} ${f(yEnd)}`);
+    P.push(`L ${f(xL)} ${f(bc + nr)}`, `A ${f(nr)} ${f(nr)} 0 0 0 ${f(xL)} ${f(bc - nr)}`);
+    P.push(`L ${f(xL)} ${f(yFront)}`, 'Z');
+    const outline = P.join(' ');
 
-    const top = { x: lx, y: y1, w: Lw, h: Dl };
-    const flap = { x: lx + 1, y: y2, w: Lw - 2, h: Lf };
-    const vr = Math.min(top.w, top.h) * 0.3;
-    const nameSize = Math.min(10, (top.w - 10) / (d.name.length * 0.66));
+    const clipId = 'sleeveClip';
+    const vr = Ws * 0.34;
+    const front = `
+      <rect x="${f(sx)}" y="${f(yFront)}" width="${f(L)}" height="${f(Ws)}" fill="url(#gPanel)"/>
+      <rect x="${f(sx)}" y="${f(yFront)}" width="${f(L)}" height="${f(Ws)}" fill="url(#gGlow)"/>
+      ${vinyl(sx + L * 0.64, yFront + Ws * 0.38, vr, 'f')}
+      ${notes(sx + L * 0.08, yFront + Ws * 0.12, 0.8, '#fff', 0.35)}
+      ${notes(sx + L * 0.22, yFront + Ws * 0.3, 0.55, '#fff', 0.25)}
+      ${text(sx + 4.5, yFront + Ws - 13, d.name, Math.min(10, (L - 9) / (d.name.length * 0.66)), { weight: 900, anchor: 'start', spacing: -0.2 })}
+      ${text(sx + 4.8, yFront + Ws - 6.5, d.sub, 3.2, { weight: 700, anchor: 'start', fill: C.light })}`;
 
-    const lidArt = `
-      ${poly([[lx + 3, ly], [lx + Lw - 3, ly], [lx + Lw, y1], [lx, y1]], '#fff')}
-      ${text(lx + Lw / 2, ly + hinge / 2, 'außen oben an die Rückwand kleben', 2.3, { fill: '#999', weight: 700 })}
-      ${rect(top, 'url(#gPanel)')}${rect(top, 'url(#gGlow)')}
-      ${vinyl(top.x + top.w * 0.6, top.y + top.h * 0.4, vr)}
-      ${notes(top.x + top.w * 0.08, top.y + top.h * 0.1, 0.8, 0.35)}
-      ${notes(top.x + top.w * 0.2, top.y + top.h * 0.3, 0.55, 0.25)}
-      ${text(top.x + 5, top.y + top.h - 13, d.name, nameSize, { weight: 900, anchor: 'start', spacing: -0.2 })}
-      ${text(top.x + 5.3, top.y + top.h - 6.5, d.sub, 3.2, { weight: 700, anchor: 'start', fill: C.light })}
-      ${rect(flap, 'url(#gSide)')}
-      ${text(flap.x + flap.w / 2, flap.y + flap.h / 2, d.name, Math.min(8, flap.h * 0.36, (flap.w - 6) / (d.name.length * 0.78)), { weight: 900, spacing: 0.8 })}
-      ${poly([[lx + 3, y3], [lx + Lw - 3, y3], [lx + Lw - 5, y4], [lx + 5, y4]], '#fff')}
-      ${text(lx + Lw / 2, y3 + tongue / 2, 'Einstecklasche – hinter die Vorderwand', 2.2, { fill: '#999', weight: 700 })}`;
+    const side = (y, rot) => `
+      <rect x="${f(sx)}" y="${f(y)}" width="${f(L)}" height="${f(Hs)}" fill="url(#gSide)"/>
+      ${text(sx + L / 2, y + Hs / 2 - Math.min(3, Hs * 0.08) * (rot ? -1 : 1), d.name, Math.min(8, Hs * 0.3), { weight: 900, spacing: 0.8, rotate: rot })}
+      ${text(sx + L / 2, y + Hs / 2 + Math.min(6, Hs * 0.2) * (rot ? -1 : 1), '♪ ' + d.count + ' Songs ♪', Math.min(3.4, Hs * 0.12), { weight: 700, fill: C.light, rotate: rot })}`;
 
-    // Rechte Wand: im Aufbau rechts vom Boden → Schrift zeigt nach rechts
-    const rx = lx + Lw + gap, ry = ly + hinge + (Dl - D) / 2;
-    const right = { x: rx, y: ry, w: H, h: D };
-    const rightOutline = `M ${f(rx)} ${f(ry)} L ${f(rx + H)} ${f(ry)} L ${f(rx + H)} ${f(ry + D)} L ${f(rx)} ${f(ry + D)} Z`;
-    const rightArt = rect(right, 'url(#gSide)') + rotPanel(right, 90, q => `
-      ${text(q.x + q.w / 2, q.y + q.h / 2 - 3, '♪ ' + d.count + ' Songs ♪', Math.min(5, q.w * 0.07), { weight: 900 })}
-      ${text(q.x + q.w / 2, q.y + q.h / 2 + 4.5, 'scannen · hören · raten', 3, { weight: 700, fill: C.light })}`);
+    const qr = Math.min(Ws * 0.48, L * 0.48);
+    const qrUrl = `https://quickchart.io/qr?size=400&margin=1&dark=1a1030&light=ffffff&text=${encodeURIComponent(SCANNER_URL)}`;
+    const back = `
+      <rect x="${f(sx)}" y="${f(yBack)}" width="${f(L)}" height="${f(Ws)}" fill="url(#gPanel)"/>
+      <rect x="${f(sx + L / 2 - qr / 2 - 2)}" y="${f(yBack + 8 - 2)}" width="${f(qr + 4)}" height="${f(qr + 4)}" rx="2.5" fill="#fff"/>
+      <image href="${qrUrl}" x="${f(sx + L / 2 - qr / 2)}" y="${f(yBack + 8)}" width="${f(qr)}" height="${f(qr)}"/>
+      ${text(sx + L / 2, yBack + 8 + qr + 7, 'Scannen & los geht\'s', 3.6, { weight: 800 })}
+      ${text(sx + L / 2, yBack + 8 + qr + 12, 'Karte scannen · Song hören · Jahr raten', 2.5, { weight: 600, fill: C.light })}
+      ${text(sx + L / 2, yBack + Ws - 5, d.count + ' Songs · ' + d.card + ' × ' + d.card + ' mm', 2.3, { weight: 600, opacity: 0.7 })}`;
+
+    const glueTab = `<path d="M ${f(xL + 2)} ${f(yGlue)} L ${f(xR - 2)} ${f(yGlue)} L ${f(xR)} ${f(yFront)} L ${f(xL)} ${f(yFront)} Z" fill="#fff"/>
+      ${text(sx + L / 2, yGlue + glue / 2, 'kleben (innen an die Seite B)', 2.4, { fill: '#999', weight: 700 })}`;
+
+    const folds = [yFront, ySideA, yBack, ySideB].map(y =>
+      `<line x1="${f(xL)}" y1="${f(y)}" x2="${f(xR)}" y2="${f(y)}" stroke="${C.fold}" stroke-width="0.3" stroke-dasharray="1.6 1.2"/>`).join('');
+
+    const labels = [
+      [yFront + 2.5, 'Vorderseite'], [ySideA + 2.5, 'Seite A'], [yBack + 2.5, 'Rückseite'], [ySideB + 2.5, 'Seite B']
+    ].map(([y, t]) => text(xR + 3, y + 1, t, 2.6, { fill: '#999', weight: 700, anchor: 'start' })).join('');
 
     return `<svg xmlns="${NS}" viewBox="0 0 210 297" width="210mm" height="297mm">${defs()}
-      ${header(`${d.name} Box – Seite 2/2: Deckel & rechte Wand`, `Deckel ${f(Lw)} × ${f(Dl)} mm, Vorderklappe ${f(Lf)} mm · rechte Wand ${f(H)} × ${f(D)} mm`)}
-      ${legend(12, 24)}
-      <clipPath id="clipLid"><path d="${outline}"/></clipPath>
-      <g clip-path="url(#clipLid)">${lidArt}</g>
-      ${fold(lx, y1, lx + Lw, y1)}${fold(lx + 1, y2, lx + Lw - 1, y2)}${fold(lx + 3, y3, lx + Lw - 3, y3)}
-      ${cutPath(outline)}
-      ${text(lx + Lw / 2, ly - 4, 'Deckel', 2.8, { fill: '#888', weight: 800 })}
-      <clipPath id="clipRight"><path d="${rightOutline}"/></clipPath>
-      <g clip-path="url(#clipRight)">${rightArt}</g>
-      ${cutPath(rightOutline)}
-      ${text(rx + H / 2, ry - 4, 'Rechte Wand', 2.8, { fill: '#888', weight: 800 })}
-      ${text(rx + H / 2, ry + D + 5, 'auf die Laschen rechts kleben', 2.4, { fill: '#888', weight: 700 })}
-      ${text(rx - 3, ry + D / 2, 'diese Kante unten (Boden)', 2.4, { fill: '#888', weight: 700, rotate: -90 })}
+      <clipPath id="${clipId}"><path d="${outline}"/></clipPath>
+      ${header(`${d.name} Box – Seite 2/2: Hülle`, `Innenmaß ${f(Ws)} × ${f(Hs)} mm, Länge ${f(L)} mm · Griffmulden nur unten`)}
+      <g clip-path="url(#${clipId})">${glueTab}${front}${side(ySideA, 0)}${back}${side(ySideB, 180)}</g>
+      ${folds}
+      <path d="${outline}" fill="none" stroke="${C.cut}" stroke-width="0.35" stroke-linejoin="round"/>
+      ${labels}
+      ${legend(12, 23.5)}
       ${calibration(12, 290)}
     </svg>`;
   }
 
   function dims() {
-    const card = Math.max(40, Math.min(90, parseFloat($('fCard').value) || 65));
-    const stack = Math.max(10, Math.min(120, parseFloat($('fStack').value) || 70));
-    const W = card + 2;              // Kartenbreite + Luft
-    const D = stack + 6;             // Stapeldicke + Luft zum Rausziehen
-    const H = card + 2;              // Karten stehen hochkant
-    const Lf = Math.round(H * 0.32); // Vorderklappe des Deckels
-    const Hf = H - Lf;               // Vorderwand ist um die Klappe niedriger
-    const notch = Math.min(12, W * 0.18, Hf * 0.35);
+    const card = Math.max(40, Math.min(100, parseFloat($('fCard').value) || 65));
+    const stack = Math.max(10, Math.min(80, parseFloat($('fStack').value) || 49));
+    const W = card + 3, D = card + 3, H = stack;          // Schublade innen (etwas Luft zur Karte)
+    const Ws = W + 2, Hs = H + 1.5, L = D + 0.5;          // Hülle innen
     return {
-      card, stack, W, D, H, Lf, Hf, notch,
+      card, stack, W, D, H, Ws, Hs, L,
       name: ($('fName').value.trim() || 'OHRWURM').toUpperCase(),
       sub: $('fSub').value.trim(),
       count: parseInt($('fCount').value) || 150
@@ -367,12 +358,10 @@
 
   function render() {
     const d = dims();
-    const fitBody = d.H + d.W + 12 <= 196 && d.H + d.D + d.Hf <= 252;
-    const fitLid = d.W + 1 + 16 + d.H <= 196 && 15 + d.D + 1 + d.Lf + 12 <= 252;
-    $('sizes').innerHTML =
-      `Box geschlossen ca. <b>${f(d.W + 1)} × ${f(d.D + 1)} × ${f(d.H + 1)} mm</b> · Platz für einen Stapel bis ${f(d.stack + 4)} mm` +
-      (fitBody && fitLid ? '' : `<br><span class="warn">Passt nicht mehr auf A4 – Stapel oder Kartengröße verkleinern.</span>`);
-    $('pages').innerHTML = `<div class="page">${pageBody(d)}</div><div class="page">${pageLid(d)}</div>`;
+    const fits = (d.W + 2 * d.H <= 194) && (d.D + 2 * d.H <= 250) && (11 + 2 * d.Ws + 2 * d.Hs <= 256);
+    $('sizes').innerHTML = `Box außen ca. <b>${f(d.Ws + 0.6)} × ${f(d.L)} × ${f(d.Hs + 0.6)} mm</b> · Schublade innen ${f(d.W)} × ${f(d.D)} × ${f(d.H)} mm`
+      + (fits ? '' : ` · <span style="color:#ff6b8b">Zu groß für A4 – Stapelhöhe verringern</span>`);
+    $('pages').innerHTML = `<div class="page">${pageTray(d)}</div><div class="page">${pageSleeve(d)}</div>`;
   }
 
   $('fIcon').addEventListener('change', e => {
@@ -380,6 +369,7 @@
     if (!file) return;
     const img = new Image();
     img.onload = () => {
+      // auf 800 px begrenzen, damit der Druck nicht unnötig schwer wird
       const s = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas');
       c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
@@ -392,7 +382,7 @@
     img.src = URL.createObjectURL(file);
   });
 
-  ['fStack', 'fCard', 'fName', 'fSub', 'fCount'].forEach(id => $(id).addEventListener('input', render));
+  ['fName', 'fSub', 'fStack', 'fCard', 'fCount'].forEach(id => $(id).addEventListener('input', render));
   render();
 </script>
 </body>

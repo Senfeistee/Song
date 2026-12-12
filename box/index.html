@@ -222,6 +222,21 @@
     return out + '</g>';
   }
 
+  // Verlauf für die Hülle: sie ist eine geschlossene Schleife, also muss das Ende (Seite B)
+  // farblich genau dort weitermachen, wo der Anfang (Cover) beginnt – oben und unten Rosa.
+  function loopScene(x, y, w, h, id, k = 1) {
+    const st = [[0, C.pink, 0.5], [0.22, C.purpleDeep, 0.45], [0.5, C.violet, 0.6], [0.78, C.purpleDeep, 0.4], [1, C.pink, 0.5]]
+      .map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${f(a * k)}"/>`).join('');
+    return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${f(y)}" x2="0" y2="${f(y + h)}">${st}</linearGradient>
+      <linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="${C.bg}" stop-opacity="0"/><stop offset="1" stop-color="${C.bg}" stop-opacity="0.45"/>
+      </linearGradient>
+      <rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${C.bg}"/>
+      <rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="url(#${id})"/>
+      <rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="url(#${id}h)"/>
+      <rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" filter="url(#grainF)" opacity="0.3" style="mix-blend-mode:overlay"/>`;
+  }
+
   function calibration(x, y) {
     let ticks = '';
     for (let i = 0; i <= 50; i += 10) ticks += `<line x1="${x + i}" y1="${y - 1.6}" x2="${x + i}" y2="${y + 1.6}" stroke="#000" stroke-width="0.25"/>`;
@@ -375,7 +390,7 @@
     const ty = yFront + Ws * 0.6;
     const front = `
 
-      <circle cx="${f(cxF)}" cy="${f(cyF)}" r="${f(Ws * 0.42)}" fill="${C.violet}" opacity="0.28" filter="url(#soft)"/>
+      <circle cx="${f(cxF)}" cy="${f(cyF + Ws * 0.05)}" r="${f(Ws * 0.26)}" fill="${C.violet}" opacity="0.3" filter="url(#softS)"/>
       ${iconData ? rings : ''}
       <mask id="fadeM"><rect x="${f(sx)}" y="${f(yFront)}" width="${f(L)}" height="${f(Ws)}" fill="url(#fadeG)"/></mask>
       <g mask="url(#fadeM)"><image href="${iconData || DAD_IMG}" x="${f(sx + L / 2 - imgW / 2)}" y="${f(yFront + Ws / 2 - imgH / 2)}" width="${f(imgW)}" height="${f(imgH)}" preserveAspectRatio="xMidYMid meet" filter="url(#tint)"/></g>
@@ -420,7 +435,7 @@
 
     return {
       paint: `<clipPath id="sleeveClip"><path d="${outline}"/></clipPath>
-        <g clip-path="url(#sleeveClip)">${glueTab}${scene({ x: sx, y: yFront, w: L, h: total - glue }, 20, { floaters: false })}${front}${side(ySideA, 0, 22)}${back}${side(ySideB, 180, 23)}</g>`,
+        <g clip-path="url(#sleeveClip)">${glueTab}${loopScene(sx, yFront, L, total - glue, 'loopOut')}${front}${side(ySideA, 0, 22)}${back}${side(ySideB, 180, 23)}</g>`,
       overlay: `${folds}<path d="${outline}" fill="none" stroke="${C.cut}" stroke-width="0.35" stroke-linejoin="round"/>${labels}
         ${text(sx + L / 2, sy - 4, 'HÜLLE', 2.8, { fill: '#999', weight: 800, spacing: 0.4 })}`,
       outline,
@@ -457,12 +472,16 @@
   // Innenseite: gleiche Umrisse, an der senkrechten Mittellinie gespiegelt (Duplex über die lange Kante),
   // mit 3 mm Überstand, damit kleine Verschiebungen beim Wenden keinen weißen Rand ergeben.
   function sheetBack(d, lay) {
-    const inner = (net, id, seed) => {
+    const inner = (net, id, seed, loop) => {
       const b = net.box;
       const q = { x: b.x - BLEED - 2, y: b.y - BLEED - 2, w: b.w + 2 * BLEED + 4, h: b.h + 2 * BLEED + 4 };
+      const paint = loop
+        ? loopScene(q.x, b.y + 11, q.w, b.h - 11, id + 'g', 0.75) + loopScene(q.x, q.y, q.w, b.y + 11 - q.y, id + 'g2', 0.75).replace(/stop-color="[^"]+" stop-opacity="[^"]+"/g, `stop-color="${C.pink}" stop-opacity="0.38"`)
+          + scene(q, seed, { density: 0.35, bg: false })
+        : scene(q, seed, { density: 0.35, k: 0.75 });
       return `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${PW}" height="${PH}">
           <path d="${net.outline}" fill="#fff" stroke="#fff" stroke-width="${BLEED * 2}" stroke-linejoin="round"/></mask>
-        <g mask="url(#${id})">${scene(q, seed, { density: 0.35, k: 0.75 })}</g>`;
+        <g mask="url(#${id})">${paint}</g>`;
     };
     const mx = x => PW - x;                                  // gespiegelte x-Position
     const tb = lay.tray.base;
@@ -473,7 +492,7 @@
       ${text(cx, cy + tb.h * 0.25, d.name, Math.min(3, tb.w / 22), { weight: 700, fill: C.light })}`;
     return `<svg xmlns="${NS}" viewBox="0 0 ${PW} ${PH}" width="${PW}mm" height="${PH}mm">${defs()}
       ${header(`${d.name} Box – Bogen 2: Innenseite`, 'Auf die Rückseite von Bogen 1 drucken: beidseitig, „an der langen Kante wenden“. Das Motiv ist absichtlich gespiegelt.')}
-      <g transform="matrix(-1 0 0 1 ${PW} 0)">${inner(lay.tray, 'inT', 101)}${inner(lay.sleeve, 'inS', 102)}</g>
+      <g transform="matrix(-1 0 0 1 ${PW} 0)">${inner(lay.tray, 'inT', 101)}${inner(lay.sleeve, 'inS', 102, true)}</g>
       ${msg}
     </svg>`;
   }

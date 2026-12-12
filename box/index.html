@@ -124,9 +124,11 @@
   </div>
 
   <div class="sizes" id="sizes"></div>
+  <div class="help" id="pdfInfo" style="margin-top:6px">Das PDF hat 300 dpi und genau das gewählte Format. Beim Drucken: 100 % / Tatsächliche Größe, beidseitig, an der langen Kante wenden.</div>
 
   <div class="row">
-    <button class="btn" id="printBtn" onclick="window.print()">🖨️ Drucken (A3, beidseitig, 100 %)</button>
+    <button class="btn" id="pdfBtn" onclick="exportPDF()">⬇️ Als PDF herunterladen</button>
+    <button class="btn ghost" id="printBtn" onclick="window.print()">🖨️ Drucken (A3, beidseitig, 100 %)</button>
     <a class="btn ghost" href="../karten/" style="text-decoration:none">Zum Kartengenerator</a>
   </div>
 
@@ -581,6 +583,81 @@
     $('pages').innerHTML = lay.sheets.map((sh, i) =>
       `<div class="page">${sheetFront(d, lay, sh, i + 1, of)}</div><div class="page">${sheetBack(d, lay, sh, i + 1, of)}</div>`).join('');
     $('printBtn').textContent = `🖨️ Drucken (${d.fmt}, beidseitig, 100 %)`;
+  }
+
+  // ---------- PDF-Export: jede Seite in 300 dpi rendern und in ein PDF im gewählten Format legen ----------
+  const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800;900&display=swap';
+  let fontFaceCache = null;
+  const toDataURL = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
+
+  function loadScript(src) {
+    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  }
+
+  async function fontFaceCSS() {
+    if (fontFaceCache !== null) return fontFaceCache;
+    try {
+      let css = await (await fetch(FONT_CSS)).text();
+      const urls = [...new Set([...css.matchAll(/url\((https:[^)]+)\)/g)].map(m => m[1]))];
+      for (const u of urls) css = css.split(u).join(await toDataURL(await (await fetch(u)).blob()));
+      fontFaceCache = css;
+    } catch (e) { fontFaceCache = ''; }
+    return fontFaceCache;
+  }
+
+  async function svgToCanvas(svg, PW, PH, dpi, fontCSS, imgCache) {
+    const clone = svg.cloneNode(true);
+    const pxW = Math.round(PW / 25.4 * dpi), pxH = Math.round(PH / 25.4 * dpi);
+    clone.setAttribute('width', pxW); clone.setAttribute('height', pxH);
+    for (const im of clone.querySelectorAll('image')) {
+      const href = im.getAttribute('href');
+      if (!href || href.startsWith('data:')) continue;
+      if (!imgCache[href]) imgCache[href] = await toDataURL(await (await fetch(href)).blob());
+      im.setAttribute('href', imgCache[href]);
+    }
+    const st = document.createElementNS(NS, 'style');
+    st.textContent = fontCSS;
+    clone.insertBefore(st, clone.firstChild);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' }));
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      await new Promise(r => setTimeout(r, 150));          // Schrift und Filter fertig zeichnen lassen
+      const c = document.createElement('canvas');
+      c.width = pxW; c.height = pxH;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, pxW, pxH);
+      g.drawImage(img, 0, 0, pxW, pxH);
+      return c;
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  async function exportPDF() {
+    const btn = $('pdfBtn'), label = btn.textContent;
+    btn.disabled = true;
+    try {
+      btn.textContent = 'PDF wird erstellt …';
+      if (!window.jspdf) await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+      const d = dims(), { w: PW, h: PH } = FORMATS[d.fmt];
+      const fontCSS = await fontFaceCSS(), imgCache = {};
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: d.fmt.toLowerCase(), orientation: 'portrait', compress: true });
+      const svgs = [...document.querySelectorAll('#pages .page > svg')];
+      for (let i = 0; i < svgs.length; i++) {
+        btn.textContent = `PDF wird erstellt … Seite ${i + 1}/${svgs.length}`;
+        const c = await svgToCanvas(svgs[i], PW, PH, 300, fontCSS, imgCache);
+        if (i > 0) pdf.addPage(d.fmt.toLowerCase(), 'portrait');
+        pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, PW, PH, undefined, 'FAST');
+      }
+      const file = `${d.name.replace(/[^\wäöüÄÖÜß-]+/g, '-')}-Box-${d.fmt}-${d.theme}.pdf`;
+      pdf.save(file);
+      $('pdfInfo').textContent = `✓ ${file} gespeichert (${svgs.length} Seiten, ${d.fmt}, 300 dpi).`;
+    } catch (e) {
+      console.error(e);
+      $('pdfInfo').textContent = 'PDF-Export hat nicht geklappt. Alternative: „Drucken“ und als Drucker „Als PDF speichern“ wählen.';
+    } finally {
+      btn.disabled = false; btn.textContent = label;
+    }
   }
 
   $('fIcon').addEventListener('change', e => {

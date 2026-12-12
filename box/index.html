@@ -45,13 +45,13 @@
 
     .pages { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 24px 12px 60px; }
     .page {
-      width: 210mm; height: 297mm; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      width: 297mm; height: 420mm; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
       flex: none; overflow: hidden;
     }
-    .page svg { display: block; width: 210mm; height: 297mm; }
+    .page svg { display: block; width: 297mm; height: 420mm; }
     .preview-wrap { width: 100%; overflow-x: auto; display: flex; justify-content: center; }
 
-    @page { size: A4 portrait; margin: 0; }
+    @page { size: A3 portrait; margin: 0; }
     @media print {
       body { background: #fff; }
       .controls { display: none !important; }
@@ -66,7 +66,7 @@
 
 <div class="controls">
   <h1>Ohrwurm <span>Box</span></h1>
-  <p class="lead">Dimi Edition im Look der Scanner-App: Plattenhülle mit Schublade für deine Karten – zwei A4-Seiten zum Ausdrucken, Ausschneiden, Falten und Kleben.</p>
+  <p class="lead">Dimi Edition im Look der Scanner-App: Plattenhülle mit Schublade für deine Karten – ein A3-Bogen, beidseitig bedruckt (außen und innen), zum Ausschneiden, Falten und Kleben.</p>
 
   <div class="grid">
     <div>
@@ -101,14 +101,15 @@
   <div class="sizes" id="sizes"></div>
 
   <div class="row">
-    <button class="btn" onclick="window.print()">🖨️ Drucken (A4, 100 %)</button>
+    <button class="btn" onclick="window.print()">🖨️ Drucken (A3, beidseitig, 100 %)</button>
     <a class="btn ghost" href="../karten/" style="text-decoration:none">Zum Kartengenerator</a>
   </div>
 
   <div class="steps">
     <h2>So geht's</h2>
     <ol>
-      <li>Drucken mit <b>„Tatsächliche Größe“ bzw. 100 %</b> (nicht „An Seite anpassen“). Der Prüfbalken unten muss <b>genau 5 cm</b> lang sein.</li>
+      <li>Auf <b>A3</b> drucken, <b>beidseitig</b> mit <b>„an der langen Kante wenden“</b>, und mit <b>„Tatsächliche Größe“ bzw. 100 %</b> (nicht „An Seite anpassen“). „Hintergrundgrafiken“ einschalten. Der Prüfbalken unten muss <b>genau 5 cm</b> lang sein.</li>
+      <li>Bogen 2 ist die <b>Innenseite</b> und absichtlich gespiegelt. Sie hat 3 mm Überstand, damit kleine Verschiebungen beim Wenden keinen weißen Rand machen.</li>
       <li>Am besten auf <b>Fotokarton oder dickes Papier (160–250 g/m²)</b> drucken. Für den Test geht normales Papier.</li>
       <li>Entlang der <b>durchgezogenen Linien</b> schneiden. Die <b>gestrichelten Linien</b> mit Lineal und stumpfem Messerrücken vorritzen und falten.</li>
       <li><b>Schublade:</b> Wände hochklappen, weiße Laschen nach innen falten und an die Seitenwände kleben.</li>
@@ -283,11 +284,9 @@
   }
 
   // ---------- Seite 1: Schublade ----------
-  function pageTray(d) {
+  function netTray(d, ox, oy) {
     const { W, D, H } = d;
     const tw = Math.min(14, H - 3);
-    const ox = (210 - (W + 2 * H)) / 2;
-    const oy = Math.max(32, (297 - (D + 2 * H)) / 2 - 6);
     const bx = ox + H, by = oy + H;
 
     const outline = [
@@ -334,24 +333,21 @@
       [bx, by + D + 0.5, bx, by + D + H], [bx + W, by + D + 0.5, bx + W, by + D + H]
     ].map(([x1, y1, x2, y2]) => `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${C.fold}" stroke-width="0.3" stroke-dasharray="1.6 1.2"/>`).join('');
 
-    return `<svg xmlns="${NS}" viewBox="0 0 210 297" width="210mm" height="297mm">${defs()}
-      ${header(`${d.name} Box – Seite 1/2: Schublade`, `Innenmaß ${f(W)} × ${f(D)} × ${f(H)} mm · für Karten ${d.card} × ${d.card} mm`)}
-      <clipPath id="trayClip"><path d="M ${outline} Z"/></clipPath>
-      <g clip-path="url(#trayClip)">${tabs}${panels}</g>
-      ${folds}
-      <path d="M ${outline} Z" fill="none" stroke="${C.cut}" stroke-width="0.35" stroke-linejoin="round"/>
-      ${legend(12, 23.5)}
-      ${calibration(12, 290)}
-    </svg>`;
+    return {
+      paint: `<clipPath id="trayClip"><path d="M ${outline} Z"/></clipPath><g clip-path="url(#trayClip)">${tabs}${panels}</g>`,
+      overlay: `${folds}<path d="M ${outline} Z" fill="none" stroke="${C.cut}" stroke-width="0.35" stroke-linejoin="round"/>
+        ${text(bx + W / 2, oy - 4, 'SCHUBLADE', 2.8, { fill: '#999', weight: 800, spacing: 0.4 })}`,
+      outline: `M ${outline} Z`,
+      box: { x: ox, y: oy, w: W + 2 * H, h: D + 2 * H },
+      base: { x: bx, y: by, w: W, h: D }
+    };
   }
 
   // ---------- Seite 2: Hülle ----------
-  function pageSleeve(d) {
+  function netSleeve(d, sx, sy) {
     const { Ws, Hs, L } = d;
     const glue = 11;
     const total = glue + Ws + Hs + Ws + Hs;
-    const sx = (210 - L) / 2;
-    const sy = Math.max(28, (297 - total) / 2 - 2);
     // Bänder von oben nach unten: Klebelasche, Vorderseite, Seite A, Rückseite, Seite B
     const yGlue = sy, yFront = sy + glue, ySideA = yFront + Ws, yBack = ySideA + Hs, ySideB = yBack + Ws, yEnd = ySideB + Hs;
     const nr = Math.min(9, Ws * 0.13); // Griffmulde
@@ -422,15 +418,63 @@
       [yFront + 2.5, 'Vorderseite'], [ySideA + 2.5, 'Seite A'], [yBack + 2.5, 'Rückseite'], [ySideB + 2.5, 'Seite B']
     ].map(([y, t]) => text(xR + 3, y + 1, t, 2.6, { fill: '#999', weight: 700, anchor: 'start' })).join('');
 
-    return `<svg xmlns="${NS}" viewBox="0 0 210 297" width="210mm" height="297mm">${defs()}
-      <clipPath id="sleeveClip"><path d="${outline}"/></clipPath>
-      ${header(`${d.name} Box – Seite 2/2: Hülle`, `Innenmaß ${f(Ws)} × ${f(Hs)} mm, Länge ${f(L)} mm · Griffmulden nur unten`)}
-      <g clip-path="url(#sleeveClip)">${glueTab}${front}${side(ySideA, 0, 22)}${back}${side(ySideB, 180, 23)}</g>
-      ${folds}
-      <path d="${outline}" fill="none" stroke="${C.cut}" stroke-width="0.35" stroke-linejoin="round"/>
-      ${labels}
-      ${legend(12, 23.5)}
-      ${calibration(12, 290)}
+    return {
+      paint: `<clipPath id="sleeveClip"><path d="${outline}"/></clipPath>
+        <g clip-path="url(#sleeveClip)">${glueTab}${front}${side(ySideA, 0, 22)}${back}${side(ySideB, 180, 23)}</g>`,
+      overlay: `${folds}<path d="${outline}" fill="none" stroke="${C.cut}" stroke-width="0.35" stroke-linejoin="round"/>${labels}
+        ${text(sx + L / 2, sy - 4, 'HÜLLE', 2.8, { fill: '#999', weight: 800, spacing: 0.4 })}`,
+      outline,
+      box: { x: sx, y: sy, w: L, h: total }
+    };
+  }
+
+  // ---------- A3-Bogen: Vorderseite (außen) und Rückseite (innen, gespiegelt für Duplex) ----------
+  const PW = 297, PH = 420, GAP = 16, BLEED = 3;
+
+  function layout(d) {
+    const trayW = d.W + 2 * d.H, trayH = d.D + 2 * d.H;
+    const sleeveH = 11 + 2 * d.Ws + 2 * d.Hs;
+    const totalW = trayW + GAP + d.L + 16;              // +16 für die Beschriftung rechts der Hülle
+    const x0 = (PW - totalW) / 2;
+    const yMid = 34 + (PH - 34 - 18) / 2;
+    return {
+      tray: netTray(d, x0, yMid - trayH / 2),
+      sleeve: netSleeve(d, x0 + trayW + GAP, yMid - sleeveH / 2),
+      fits: totalW <= PW - 16 && Math.max(trayH, sleeveH) <= PH - 64
+    };
+  }
+
+  function sheetFront(d, lay) {
+    return `<svg xmlns="${NS}" viewBox="0 0 ${PW} ${PH}" width="${PW}mm" height="${PH}mm">${defs()}
+      ${header(`${d.name} Box – Bogen 1: Außenseite`, `A3 · Schublade innen ${f(d.W)} × ${f(d.D)} × ${f(d.H)} mm · Hülle innen ${f(d.Ws)} × ${f(d.Hs)} mm · beidseitig drucken, Bogen 2 ist die Innenseite`)}
+      ${lay.tray.paint}${lay.sleeve.paint}
+      ${lay.tray.overlay}${lay.sleeve.overlay}
+      ${legend(12, 25)}
+      ${calibration(12, PH - 8)}
+    </svg>`;
+  }
+
+  // Innenseite: gleiche Umrisse, an der senkrechten Mittellinie gespiegelt (Duplex über die lange Kante),
+  // mit 3 mm Überstand, damit kleine Verschiebungen beim Wenden keinen weißen Rand ergeben.
+  function sheetBack(d, lay) {
+    const inner = (net, id, seed) => {
+      const b = net.box;
+      const q = { x: b.x - BLEED - 2, y: b.y - BLEED - 2, w: b.w + 2 * BLEED + 4, h: b.h + 2 * BLEED + 4 };
+      return `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${PW}" height="${PH}">
+          <path d="${net.outline}" fill="#fff" stroke="#fff" stroke-width="${BLEED * 2}" stroke-linejoin="round"/></mask>
+        <g mask="url(#${id})">${scene(q, seed, { density: 0.35, k: 0.75 })}</g>`;
+    };
+    const mx = x => PW - x;                                  // gespiegelte x-Position
+    const tb = lay.tray.base;
+    const cx = mx(tb.x + tb.w / 2), cy = tb.y + tb.h / 2;
+    const msg = `
+      ${faceIcon(cx, cy - tb.h * 0.14, tb.h * 0.32)}
+      ${text(cx, cy + tb.h * 0.14, 'Viel Spaß beim Raten!', Math.min(5, tb.w / 13), { weight: 900 })}
+      ${text(cx, cy + tb.h * 0.25, d.name, Math.min(3, tb.w / 22), { weight: 700, fill: C.light })}`;
+    return `<svg xmlns="${NS}" viewBox="0 0 ${PW} ${PH}" width="${PW}mm" height="${PH}mm">${defs()}
+      ${header(`${d.name} Box – Bogen 2: Innenseite`, 'Auf die Rückseite von Bogen 1 drucken: beidseitig, „an der langen Kante wenden“. Das Motiv ist absichtlich gespiegelt.')}
+      <g transform="matrix(-1 0 0 1 ${PW} 0)">${inner(lay.tray, 'inT', 101)}${inner(lay.sleeve, 'inS', 102)}</g>
+      ${msg}
     </svg>`;
   }
 
@@ -449,10 +493,11 @@
 
   function render() {
     const d = dims();
-    const fits = (d.W + 2 * d.H <= 194) && (d.D + 2 * d.H <= 250) && (11 + 2 * d.Ws + 2 * d.Hs <= 256);
+    const lay = layout(d);
+    const fits = lay.fits;
     $('sizes').innerHTML = `Box außen ca. <b>${f(d.Ws + 0.6)} × ${f(d.L)} × ${f(d.Hs + 0.6)} mm</b> · Schublade innen ${f(d.W)} × ${f(d.D)} × ${f(d.H)} mm`
-      + (fits ? '' : ` · <span style="color:#ff6b8b">Zu groß für A4 – Stapelhöhe verringern</span>`);
-    $('pages').innerHTML = `<div class="page">${pageTray(d)}</div><div class="page">${pageSleeve(d)}</div>`;
+      + (fits ? '' : ` · <span style="color:#ff6b8b">Zu groß für A3 – Stapelhöhe verringern</span>`);
+    $('pages').innerHTML = `<div class="page">${sheetFront(d, lay)}</div><div class="page">${sheetBack(d, lay)}</div>`;
   }
 
   $('fIcon').addEventListener('change', e => {

@@ -66,16 +66,16 @@
 
 <div class="controls">
   <h1>Ohrwurm <span>Box</span></h1>
-  <p class="lead">Plattenhülle mit Schublade für deine Karten – zwei A4-Seiten zum Ausdrucken, Ausschneiden, Falten und Kleben.</p>
+  <p class="lead">Im Look der Scanner-App mit Papas Silhouette: Plattenhülle mit Schublade für deine Karten – zwei A4-Seiten zum Ausdrucken, Ausschneiden, Falten und Kleben.</p>
 
   <div class="grid">
     <div>
       <label for="fName">Name auf der Box</label>
-      <input id="fName" type="text" value="OHRWURM" maxlength="14" />
+      <input id="fName" type="text" value="Ohrwurm" maxlength="14" />
     </div>
     <div>
       <label for="fSub">Untertitel</label>
-      <input id="fSub" type="text" value="Das Musik-Quiz" maxlength="28" />
+      <input id="fSub" type="text" value="Dad Edition" maxlength="28" />
     </div>
     <div>
       <label for="fStack">Höhe der Schublade innen (mm)</label>
@@ -91,10 +91,10 @@
       <input id="fCount" type="number" value="150" min="1" step="1" />
     </div>
     <div>
-      <label>Bild auf der Plattenmitte</label>
+      <label>Bild auf der Vorderseite</label>
       <input id="fIcon" type="file" accept="image/*" style="display:none" />
       <button class="btn ghost" style="width:100%" onclick="document.getElementById('fIcon').click()">Bild hochladen …</button>
-      <div class="help" id="iconInfo">Optional, z. B. euer Logo.</div>
+      <div class="help" id="iconInfo">Standard: Papas Silhouette. Am besten ein weißes Motiv mit transparentem Hintergrund.</div>
     </div>
   </div>
 
@@ -127,35 +127,79 @@
   const SCANNER_URL = 'https://senfeistee.github.io/Song/';
   let iconData = null;
 
+  // Farben wie in der Scanner-App
   const C = {
-    deep: '#1a1030', purple: '#8b5cf6', purpleDeep: '#6d28d9', light: '#c4a8ff', pink: '#ff4b8b',
+    bg: '#0c0a12', violet: '#7c5cff', purple: '#8b5cf6', purpleDeep: '#6d28d9', light: '#c4a8ff', pink: '#ff4b8b',
     cut: '#111', fold: '#555'
   };
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const f = n => +n.toFixed(2);
 
-  // ---------- gemeinsame Bausteine ----------
+  // ---------- gemeinsame Bausteine (Look wie Scanner-App + Dad Edition) ----------
+  const DAD_IMG = 'dad.png';
+
   function defs() {
     return `
     <defs>
-      <linearGradient id="gPanel" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="${C.purple}"/>
-        <stop offset="0.55" stop-color="${C.purpleDeep}"/>
-        <stop offset="1" stop-color="${C.deep}"/>
+      <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+      <filter id="softS" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
+      <linearGradient id="gBtn" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="${C.purple}"/><stop offset="1" stop-color="${C.purpleDeep}"/>
       </linearGradient>
-      <linearGradient id="gSide" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="${C.purpleDeep}"/>
-        <stop offset="1" stop-color="${C.deep}"/>
-      </linearGradient>
-      <radialGradient id="gGlow" cx="0.75" cy="0.3" r="0.8">
-        <stop offset="0" stop-color="${C.pink}" stop-opacity="0.45"/>
-        <stop offset="1" stop-color="${C.pink}" stop-opacity="0"/>
+      <radialGradient id="gHalo" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="${C.violet}" stop-opacity="0.75"/>
+        <stop offset="0.6" stop-color="${C.violet}" stop-opacity="0.2"/>
+        <stop offset="1" stop-color="${C.violet}" stop-opacity="0"/>
       </radialGradient>
-      <pattern id="grooves" width="1.2" height="1.2" patternUnits="userSpaceOnUse">
-        <rect width="1.2" height="1.2" fill="#141018"/>
-      </pattern>
     </defs>`;
+  }
+
+  // kleiner Zufallsgenerator mit Startwert, damit das Muster bei jedem Rendern gleich bleibt
+  function rng(seed) {
+    let s = seed >>> 0;
+    return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  }
+
+  // Schwebende Musik-Objekte wie im Scanner (Note, Doppelnote, Platte, Kassette, Kopfhörer, Equalizer)
+  function floater(kind, x, y, s, rot, color, op) {
+    const sw = 1.6;
+    const g = inner => `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)}) scale(${f(s / 24)}) translate(-12 -12)" opacity="${op}">${inner}</g>`;
+    switch (kind) {
+      case 0: return g(`<path d="M9 18 V5 l9 -2 v3" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6.5" cy="18" rx="3" ry="2.3" fill="${color}"/>`);
+      case 1: return g(`<path d="M8 17 V5 l11 -2.5 V15" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linejoin="round"/><ellipse cx="5.5" cy="17" rx="2.8" ry="2.1" fill="${color}"/><ellipse cx="16.5" cy="15" rx="2.8" ry="2.1" fill="${color}"/>`);
+      case 2: return g(`<circle cx="12" cy="12" r="10" fill="none" stroke="${color}" stroke-width="${sw}"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="${color}" stroke-width="0.6"/><circle cx="12" cy="12" r="2.2" fill="${color}"/>`);
+      case 3: return g(`<rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="${color}" stroke-width="${sw}"/><circle cx="8" cy="11" r="2" fill="none" stroke="${color}" stroke-width="1.2"/><circle cx="16" cy="11" r="2" fill="none" stroke="${color}" stroke-width="1.2"/><path d="M6 19 l2 -3 h8 l2 3" fill="none" stroke="${color}" stroke-width="1.2"/>`);
+      case 4: return g(`<path d="M4 15 v-3 a8 8 0 0 1 16 0 v3" fill="none" stroke="${color}" stroke-width="${sw}"/><rect x="2.5" y="13.5" width="4.5" height="7" rx="1.5" fill="${color}"/><rect x="17" y="13.5" width="4.5" height="7" rx="1.5" fill="${color}"/>`);
+      default: return g(`<rect x="3" y="10" width="3" height="10" rx="1" fill="${color}"/><rect x="8" y="5" width="3" height="15" rx="1" fill="${color}"/><rect x="13" y="12" width="3" height="8" rx="1" fill="${color}"/><rect x="18" y="7" width="3" height="13" rx="1" fill="${color}"/>`);
+    }
+  }
+
+  // Dunkler Hintergrund mit Leucht-Flecken und schwebenden Objekten für eine Fläche q
+  function scene(q, seed, opt = {}) {
+    const r = rng(seed);
+    const { blobs = true, floaters = true, density = 1 } = opt;
+    const cid = 'sc' + seed;
+    let out = `<clipPath id="${cid}"><rect x="${f(q.x)}" y="${f(q.y)}" width="${f(q.w)}" height="${f(q.h)}"/></clipPath><g clip-path="url(#${cid})">
+      <rect x="${f(q.x)}" y="${f(q.y)}" width="${f(q.w)}" height="${f(q.h)}" fill="${C.bg}"/>`;
+    if (blobs) {
+      const m = Math.max(q.w, q.h);
+      out += `<g filter="url(#soft)">
+        <circle cx="${f(q.x + q.w * 0.12)}" cy="${f(q.y + q.h * 0.1)}" r="${f(m * 0.42)}" fill="${C.violet}" opacity="0.55"/>
+        <circle cx="${f(q.x + q.w * 0.92)}" cy="${f(q.y + q.h * 0.95)}" r="${f(m * 0.36)}" fill="${C.pink}" opacity="0.42"/>
+        <circle cx="${f(q.x + q.w * 0.15)}" cy="${f(q.y + q.h * 1.0)}" r="${f(m * 0.26)}" fill="${C.purple}" opacity="0.32"/>
+      </g>`;
+    }
+    if (floaters) {
+      const n = Math.max(2, Math.round((q.w * q.h) / 650 * density));
+      const colors = ['#ffffff', '#ffffff', C.light, C.pink];
+      for (let i = 0; i < n; i++) {
+        const kind = Math.floor(r() * 6);
+        const s = 5 + r() * 6;
+        out += floater(kind, q.x + 3 + r() * (q.w - 6), q.y + 3 + r() * (q.h - 6), s, -25 + r() * 50, colors[Math.floor(r() * colors.length)], f(0.16 + r() * 0.24));
+      }
+    }
+    return out + '</g>';
   }
 
   function calibration(x, y) {
@@ -188,26 +232,29 @@
     return `<text x="${f(x)}" y="${f(y)}" font-size="${f(size)}" font-family="Figtree, sans-serif" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="middle" letter-spacing="${spacing}" opacity="${opacity}"${tr}>${esc(str)}</text>`;
   }
 
-  function vinyl(cx, cy, r, id) {
-    let rings = '';
-    for (let rr = r * 0.42; rr < r * 0.97; rr += 1.1) rings += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(rr)}" fill="none" stroke="#2a2433" stroke-width="0.25"/>`;
-    const lr = r * 0.36;
-    const label = iconData
-      ? `<clipPath id="lc${id}"><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(lr)}"/></clipPath>
-         <image href="${iconData}" x="${f(cx - lr)}" y="${f(cy - lr)}" width="${f(lr * 2)}" height="${f(lr * 2)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#lc${id})"/>`
-      : `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(lr)}" fill="${C.light}"/>
-         <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(lr * 0.72)}" fill="${C.purple}"/>`;
-    return `
-      <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="#141018"/>
-      ${rings}
-      <path d="M ${f(cx - r * 0.7)} ${f(cy - r * 0.7)} A ${f(r)} ${f(r)} 0 0 1 ${f(cx + r * 0.2)} ${f(cy - r * 0.98)}" stroke="#fff" stroke-opacity="0.12" stroke-width="${f(r * 0.18)}" fill="none"/>
-      ${label}
-      <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(Math.max(0.9, r * 0.035))}" fill="#0c0a12"/>`;
+  // Glas-Pille wie der Modus-Knopf im Scanner
+  function pill(cx, cy, label, size, opts = {}) {
+    const { solid = false } = opts;
+    const w = label.length * size * 0.58 + size * 3.2, h = size * 2.5;
+    const bg = solid
+      ? `<rect x="${f(cx - w / 2)}" y="${f(cy - h / 2)}" width="${f(w)}" height="${f(h)}" rx="${f(h / 2)}" fill="url(#gBtn)"/>`
+      : `<rect x="${f(cx - w / 2)}" y="${f(cy - h / 2)}" width="${f(w)}" height="${f(h)}" rx="${f(h / 2)}" fill="${C.purple}" fill-opacity="0.18" stroke="${C.light}" stroke-opacity="0.5" stroke-width="0.25"/>`;
+    return bg + text(cx, cy + size * 0.05, label, size, { weight: 800 });
   }
 
-  function notes(x, y, s, fill, op) {
-    return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(s)})" fill="${fill}" opacity="${op}">
-      <path d="M3 0 L10 -2 L10 7.2 A2.2 1.7 0 1 1 8.6 5.6 L8.6 1 L4.4 2.2 L4.4 8.2 A2.2 1.7 0 1 1 3 6.6 Z"/></g>`;
+  function dad(cx, cy, h) {
+    const w = h * 0.87;
+    const img = iconData || DAD_IMG;
+    return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(h * 0.75)}" fill="url(#gHalo)"/>
+      <image href="${img}" x="${f(cx - w / 2)}" y="${f(cy - h / 2)}" width="${f(w)}" height="${f(h)}" preserveAspectRatio="xMidYMid meet"/>`;
+  }
+
+  function vinylSmall(cx, cy, r) {
+    let rings = '';
+    for (let rr = r * 0.45; rr < r * 0.95; rr += 0.9) rings += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(rr)}" fill="none" stroke="#2a2433" stroke-width="0.2"/>`;
+    return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="#121016"/>${rings}
+      <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.32)}" fill="${C.purple}"/>
+      <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.06)}" fill="${C.bg}"/>`;
   }
 
   // ---------- Seite 1: Schublade ----------
@@ -234,29 +281,27 @@
       tab([[bx + W, oy], [bx + W + tw, oy + 3], [bx + W + tw, oy + H - 1.5], [bx + W, oy + H - 0.5]]),
       tab([[bx + W, by + D + 0.5], [bx + W + tw, by + D + 1.5], [bx + W + tw, by + D + H - 3], [bx + W, by + D + H]]),
       tab([[bx, by + D + 0.5], [bx - tw, by + D + 1.5], [bx - tw, by + D + H - 3], [bx, by + D + H]]),
-      tab([[bx, oy + H - 0.5], [bx - tw, oy + H - 1.5], [bx - tw, oy + 3], [bx, oy]])
-    ].join('');
-    const tabText = [
+      tab([[bx, oy + H - 0.5], [bx - tw, oy + H - 1.5], [bx - tw, oy + 3], [bx, oy]]),
       text(bx + W + tw / 2, oy + H / 2, 'kleben', 2.4, { fill: '#999', weight: 700, rotate: 90 }),
       text(bx + W + tw / 2, by + D + H / 2, 'kleben', 2.4, { fill: '#999', weight: 700, rotate: 90 }),
       text(bx - tw / 2, by + D + H / 2, 'kleben', 2.4, { fill: '#999', weight: 700, rotate: -90 }),
       text(bx - tw / 2, oy + H / 2, 'kleben', 2.4, { fill: '#999', weight: 700, rotate: -90 })
     ].join('');
 
+    const base = { x: bx, y: by, w: W, h: D };
+    const top = { x: bx, y: oy, w: W, h: H };
+    const bottom = { x: bx, y: by + D, w: W, h: H };
+    const left = { x: ox, y: by, w: H, h: D };
+    const right = { x: bx + W, y: by, w: H, h: D };
+    const fs = Math.min(7, H * 0.2);
+
     const panels = `
-      <rect x="${f(bx)}" y="${f(by)}" width="${f(W)}" height="${f(D)}" fill="url(#gPanel)"/>
-      <rect x="${f(bx)}" y="${f(by)}" width="${f(W)}" height="${f(D)}" fill="url(#gGlow)"/>
-      ${notes(bx + W * 0.18, by + D * 0.3, 0.9, '#fff', 0.18)}
-      ${notes(bx + W * 0.66, by + D * 0.62, 1.2, '#fff', 0.14)}
-      ${text(bx + W / 2, by + D / 2, d.name, Math.min(9, W / (d.name.length * 0.62)), { weight: 900, opacity: 0.25, spacing: 0.4 })}
-      <rect x="${f(bx)}" y="${f(oy)}" width="${f(W)}" height="${f(H)}" fill="url(#gSide)"/>
-      <rect x="${f(bx)}" y="${f(by + D)}" width="${f(W)}" height="${f(H)}" fill="url(#gSide)"/>
-      <rect x="${f(ox)}" y="${f(by)}" width="${f(H)}" height="${f(D)}" fill="url(#gSide)"/>
-      <rect x="${f(bx + W)}" y="${f(by)}" width="${f(H)}" height="${f(D)}" fill="url(#gSide)"/>
-      ${text(bx + W / 2, oy + H / 2, d.name, Math.min(7, H * 0.32), { weight: 900, spacing: 0.6 })}
-      ${text(bx + W / 2, by + D + H / 2, d.name, Math.min(7, H * 0.32), { weight: 900, spacing: 0.6, rotate: 180 })}
-      ${text(ox + H / 2, by + D / 2, '♪  ♫  ♪', Math.min(6, H * 0.25), { rotate: -90, opacity: 0.55 })}
-      ${text(bx + W + H / 2, by + D / 2, '♪  ♫  ♪', Math.min(6, H * 0.25), { rotate: 90, opacity: 0.55 })}`;
+      ${scene(base, 11)}
+      ${text(bx + W / 2, by + D / 2, d.name, Math.min(9, W / (d.name.length * 0.62)), { weight: 900, opacity: 0.2, spacing: -0.3 })}
+      ${scene(top, 12)}${scene(bottom, 13)}${scene(left, 14)}${scene(right, 15)}
+      ${text(bx + W / 2, oy + H / 2, d.name, fs, { weight: 900, spacing: -0.2 })}
+      ${text(bx + W / 2, by + D + H / 2 - fs * 0.15, d.name, fs, { weight: 900, spacing: -0.2, rotate: 180 })}
+      ${text(bx + W / 2, by + D + H / 2 - fs * 1.4, d.sub, fs * 0.45, { weight: 700, fill: C.light, rotate: 180 })}`;
 
     const folds = [
       [bx, by, bx + W, by], [bx, by + D, bx + W, by + D], [bx, by, bx, by + D], [bx + W, by, bx + W, by + D],
@@ -266,7 +311,9 @@
 
     return `<svg xmlns="${NS}" viewBox="0 0 210 297" width="210mm" height="297mm">${defs()}
       ${header(`${d.name} Box – Seite 1/2: Schublade`, `Innenmaß ${f(W)} × ${f(D)} × ${f(H)} mm · für Karten ${d.card} × ${d.card} mm`)}
-      ${tabs}${tabText}${panels}${folds}
+      <clipPath id="trayClip"><path d="M ${outline} Z"/></clipPath>
+      <g clip-path="url(#trayClip)">${tabs}${panels}</g>
+      ${folds}
       <path d="M ${outline} Z" fill="none" stroke="${C.cut}" stroke-width="0.35" stroke-linejoin="round"/>
       ${legend(12, 23.5)}
       ${calibration(12, 290)}
@@ -286,7 +333,7 @@
 
     // Umriss mit Griffmulden an beiden offenen Enden – nur auf der Rückseite (Unterseite der Box)
     const xL = sx, xR = sx + L;
-    const fc = yFront + Ws / 2, bc = yBack + Ws / 2;
+    const bc = yBack + Ws / 2;
     const P = [];
     P.push(`M ${f(xL + 2)} ${f(yGlue)}`, `L ${f(xR - 2)} ${f(yGlue)}`, `L ${f(xR)} ${f(yFront)}`);
     P.push(`L ${f(xR)} ${f(bc - nr)}`, `A ${f(nr)} ${f(nr)} 0 0 0 ${f(xR)} ${f(bc + nr)}`);
@@ -295,31 +342,36 @@
     P.push(`L ${f(xL)} ${f(yFront)}`, 'Z');
     const outline = P.join(' ');
 
-    const clipId = 'sleeveClip';
-    const vr = Ws * 0.34;
+    const frontQ = { x: sx, y: yFront, w: L, h: Ws };
+    const nameSize = Math.min(11, (L - 8) / (d.name.length * 0.56));
     const front = `
-      <rect x="${f(sx)}" y="${f(yFront)}" width="${f(L)}" height="${f(Ws)}" fill="url(#gPanel)"/>
-      <rect x="${f(sx)}" y="${f(yFront)}" width="${f(L)}" height="${f(Ws)}" fill="url(#gGlow)"/>
-      ${vinyl(sx + L * 0.64, yFront + Ws * 0.38, vr, 'f')}
-      ${notes(sx + L * 0.08, yFront + Ws * 0.12, 0.8, '#fff', 0.35)}
-      ${notes(sx + L * 0.22, yFront + Ws * 0.3, 0.55, '#fff', 0.25)}
-      ${text(sx + 4.5, yFront + Ws - 13, d.name, Math.min(10, (L - 9) / (d.name.length * 0.66)), { weight: 900, anchor: 'start', spacing: -0.2 })}
-      ${text(sx + 4.8, yFront + Ws - 6.5, d.sub, 3.2, { weight: 700, anchor: 'start', fill: C.light })}`;
+      ${scene(frontQ, 21, { density: 0.7 })}
+      ${dad(sx + L / 2, yFront + Ws * 0.36, Ws * 0.5)}
+      ${text(sx + L / 2, yFront + Ws * 0.73, d.name, nameSize, { weight: 900, spacing: -0.5 })}
+      ${text(sx + L / 2, yFront + Ws * 0.73 + nameSize * 0.82, d.sub, Math.min(4.2, nameSize * 0.42), { weight: 800, fill: C.light })}`;
 
-    const side = (y, rot) => `
-      <rect x="${f(sx)}" y="${f(y)}" width="${f(L)}" height="${f(Hs)}" fill="url(#gSide)"/>
-      ${text(sx + L / 2, y + Hs / 2 - Math.min(3, Hs * 0.08) * (rot ? -1 : 1), d.name, Math.min(8, Hs * 0.3), { weight: 900, spacing: 0.8, rotate: rot })}
-      ${text(sx + L / 2, y + Hs / 2 + Math.min(6, Hs * 0.2) * (rot ? -1 : 1), '♪ ' + d.count + ' Songs ♪', Math.min(3.4, Hs * 0.12), { weight: 700, fill: C.light, rotate: rot })}`;
+    const side = (y, rot, seed) => {
+      const q = { x: sx, y, w: L, h: Hs };
+      const cx = sx + L / 2, cy = y + Hs / 2, k = rot ? -1 : 1;
+      return `${scene(q, seed, { density: 0.8 })}
+        <g transform="rotate(${rot} ${f(cx)} ${f(cy)})">
+          ${vinylSmall(cx, cy - Hs * 0.2, Math.min(7, Hs * 0.13))}
+          ${text(cx, cy + Hs * 0.04, d.name, Math.min(8, Hs * 0.18), { weight: 900, spacing: -0.3 })}
+          ${pill(cx, cy + Hs * 0.24, d.count + ' Songs', Math.min(3, Hs * 0.065))}
+        </g>`;
+    };
 
-    const qr = Math.min(Ws * 0.48, L * 0.48);
-    const qrUrl = `https://quickchart.io/qr?size=400&margin=1&dark=1a1030&light=ffffff&text=${encodeURIComponent(SCANNER_URL)}`;
+    const backQ = { x: sx, y: yBack, w: L, h: Ws };
+    const qr = Math.min(Ws * 0.44, L * 0.44);
+    const qrUrl = `https://quickchart.io/qr?size=400&margin=1&dark=0c0a12&light=ffffff&text=${encodeURIComponent(SCANNER_URL)}`;
+    const qy = yBack + 7;
     const back = `
-      <rect x="${f(sx)}" y="${f(yBack)}" width="${f(L)}" height="${f(Ws)}" fill="url(#gPanel)"/>
-      <rect x="${f(sx + L / 2 - qr / 2 - 2)}" y="${f(yBack + 8 - 2)}" width="${f(qr + 4)}" height="${f(qr + 4)}" rx="2.5" fill="#fff"/>
-      <image href="${qrUrl}" x="${f(sx + L / 2 - qr / 2)}" y="${f(yBack + 8)}" width="${f(qr)}" height="${f(qr)}"/>
-      ${text(sx + L / 2, yBack + 8 + qr + 7, 'Scannen & los geht\'s', 3.6, { weight: 800 })}
-      ${text(sx + L / 2, yBack + 8 + qr + 12, 'Karte scannen · Song hören · Jahr raten', 2.5, { weight: 600, fill: C.light })}
-      ${text(sx + L / 2, yBack + Ws - 5, d.count + ' Songs · ' + d.card + ' × ' + d.card + ' mm', 2.3, { weight: 600, opacity: 0.7 })}`;
+      ${scene(backQ, 31, { density: 0.6 })}
+      <rect x="${f(sx + L / 2 - qr / 2 - 2.2)}" y="${f(qy - 2.2)}" width="${f(qr + 4.4)}" height="${f(qr + 4.4)}" rx="3" fill="#fff"/>
+      <image href="${qrUrl}" x="${f(sx + L / 2 - qr / 2)}" y="${f(qy)}" width="${f(qr)}" height="${f(qr)}"/>
+      ${pill(sx + L / 2, qy + qr + 9, 'Scannen & los geht\'s →', 2.9, { solid: true })}
+      ${text(sx + L / 2, qy + qr + 16, 'Karte scannen · Song hören · Jahr raten', 2.4, { weight: 600, fill: C.light })}
+      ${text(sx + L / 2, yBack + Ws - 4.5, d.count + ' Songs · ' + d.card + ' × ' + d.card + ' mm', 2.2, { weight: 600, opacity: 0.6 })}`;
 
     const glueTab = `<path d="M ${f(xL + 2)} ${f(yGlue)} L ${f(xR - 2)} ${f(yGlue)} L ${f(xR)} ${f(yFront)} L ${f(xL)} ${f(yFront)} Z" fill="#fff"/>
       ${text(sx + L / 2, yGlue + glue / 2, 'kleben (innen an die Seite B)', 2.4, { fill: '#999', weight: 700 })}`;
@@ -332,9 +384,9 @@
     ].map(([y, t]) => text(xR + 3, y + 1, t, 2.6, { fill: '#999', weight: 700, anchor: 'start' })).join('');
 
     return `<svg xmlns="${NS}" viewBox="0 0 210 297" width="210mm" height="297mm">${defs()}
-      <clipPath id="${clipId}"><path d="${outline}"/></clipPath>
+      <clipPath id="sleeveClip"><path d="${outline}"/></clipPath>
       ${header(`${d.name} Box – Seite 2/2: Hülle`, `Innenmaß ${f(Ws)} × ${f(Hs)} mm, Länge ${f(L)} mm · Griffmulden nur unten`)}
-      <g clip-path="url(#${clipId})">${glueTab}${front}${side(ySideA, 0)}${back}${side(ySideB, 180)}</g>
+      <g clip-path="url(#sleeveClip)">${glueTab}${front}${side(ySideA, 0, 22)}${back}${side(ySideB, 180, 23)}</g>
       ${folds}
       <path d="${outline}" fill="none" stroke="${C.cut}" stroke-width="0.35" stroke-linejoin="round"/>
       ${labels}
@@ -350,7 +402,7 @@
     const Ws = W + 2, Hs = H + 1.5, L = D + 0.5;          // Hülle innen
     return {
       card, stack, W, D, H, Ws, Hs, L,
-      name: ($('fName').value.trim() || 'OHRWURM').toUpperCase(),
+      name: $('fName').value.trim() || 'Ohrwurm',
       sub: $('fSub').value.trim(),
       count: parseInt($('fCount').value) || 150
     };

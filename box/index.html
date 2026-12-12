@@ -196,11 +196,11 @@
   // Dunkler Hintergrund mit Leucht-Flecken und schwebenden Objekten für eine Fläche q
   function scene(q, seed, opt = {}) {
     const r = rng(seed);
-    const { blobs = true, floaters = true, density = 1, k = 1 } = opt;
+    const { blobs = true, floaters = true, density = 1, k = 1, bg = true } = opt;
     const cid = 'sc' + seed;
-    let out = `<clipPath id="${cid}"><rect x="${f(q.x)}" y="${f(q.y)}" width="${f(q.w)}" height="${f(q.h)}"/></clipPath><g clip-path="url(#${cid})">
-      <rect x="${f(q.x)}" y="${f(q.y)}" width="${f(q.w)}" height="${f(q.h)}" fill="${C.bg}"/>`;
-    if (blobs) {
+    let out = `<clipPath id="${cid}"><rect x="${f(q.x)}" y="${f(q.y)}" width="${f(q.w)}" height="${f(q.h)}"/></clipPath><g clip-path="url(#${cid})">` + (bg ? `
+      <rect x="${f(q.x)}" y="${f(q.y)}" width="${f(q.w)}" height="${f(q.h)}" fill="${C.bg}"/>` : '');
+    if (blobs && bg) {
       const m = Math.max(q.w, q.h);
       out += `<g filter="url(#soft)">
         <circle cx="${f(q.x + q.w * 0.12)}" cy="${f(q.y + q.h * 0.1)}" r="${f(m * 0.42)}" fill="${C.violet}" opacity="${0.55 * k}"/>
@@ -218,7 +218,7 @@
       }
     }
     // Körnung wie auf der Scanner-Website
-    out += `<rect x="${f(q.x)}" y="${f(q.y)}" width="${f(q.w)}" height="${f(q.h)}" filter="url(#grainF)" opacity="0.3" style="mix-blend-mode:overlay"/>`;
+    if (bg) out += `<rect x="${f(q.x)}" y="${f(q.y)}" width="${f(q.w)}" height="${f(q.h)}" filter="url(#grainF)" opacity="0.3" style="mix-blend-mode:overlay"/>`;
     return out + '</g>';
   }
 
@@ -320,9 +320,9 @@
     const fs = Math.min(7, H * 0.2);
 
     const panels = `
-      ${scene(base, 11)}
+      ${scene(base, 11, { bg: false })}
       ${text(bx + W / 2, by + D / 2, d.name, Math.min(9, W / (d.name.length * 0.62)), { weight: 900, opacity: 0.2, spacing: -0.3 })}
-      ${scene(top, 12)}${scene(bottom, 13)}${scene(left, 14)}${scene(right, 15)}
+      ${scene(top, 12, { bg: false })}${scene(bottom, 13, { bg: false })}${scene(left, 14, { bg: false })}${scene(right, 15, { bg: false })}
       ${text(bx + W / 2, oy + H / 2, d.name, fs, { weight: 900, spacing: -0.2 })}
       ${text(bx + W / 2, by + D + H / 2 - fs * 0.15, d.name, fs, { weight: 900, spacing: -0.2, rotate: 180 })}
       ${text(bx + W / 2, by + D + H / 2 - fs * 1.4, d.sub, fs * 0.45, { weight: 700, fill: C.light, rotate: 180 })}`;
@@ -334,7 +334,7 @@
     ].map(([x1, y1, x2, y2]) => `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${C.fold}" stroke-width="0.3" stroke-dasharray="1.6 1.2"/>`).join('');
 
     return {
-      paint: `<clipPath id="trayClip"><path d="M ${outline} Z"/></clipPath><g clip-path="url(#trayClip)">${tabs}${panels}</g>`,
+      paint: `<clipPath id="trayClip"><path d="M ${outline} Z"/></clipPath><g clip-path="url(#trayClip)">${scene({ x: ox, y: oy, w: W + 2 * H, h: D + 2 * H }, 10, { floaters: false })}${tabs}${panels}</g>`,
       overlay: `${folds}<path d="M ${outline} Z" fill="none" stroke="${C.cut}" stroke-width="0.35" stroke-linejoin="round"/>
         ${text(bx + W / 2, oy - 4, 'SCHUBLADE', 2.8, { fill: '#999', weight: 800, spacing: 0.4 })}`,
       outline: `M ${outline} Z`,
@@ -374,7 +374,7 @@
     const bigSize = Math.min(11, (L * 0.78) / (big.length * 0.78));
     const ty = yFront + Ws * 0.6;
     const front = `
-      ${scene(frontQ, 21, { floaters: false, k: 0.8 })}
+
       <circle cx="${f(cxF)}" cy="${f(cyF)}" r="${f(Ws * 0.42)}" fill="${C.violet}" opacity="0.28" filter="url(#soft)"/>
       ${iconData ? rings : ''}
       <mask id="fadeM"><rect x="${f(sx)}" y="${f(yFront)}" width="${f(L)}" height="${f(Ws)}" fill="url(#fadeG)"/></mask>
@@ -389,7 +389,7 @@
     const side = (y, rot, seed) => {
       const q = { x: sx, y, w: L, h: Hs };
       const cx = sx + L / 2, cy = y + Hs / 2, k = rot ? -1 : 1;
-      return `${scene(q, seed, { density: 0.8 })}
+      return `${scene(q, seed, { density: 0.8, bg: false })}
         <g transform="rotate(${rot} ${f(cx)} ${f(cy)})">
           ${faceIcon(cx, cy - Hs * 0.2, Math.min(15, Hs * 0.27))}
           ${text(cx, cy + Hs * 0.04, d.name, Math.min(8, Hs * 0.18), { weight: 900, spacing: -0.3 })}
@@ -401,7 +401,7 @@
     const qr = Math.min(Ws * 0.38, L * 0.38);
     const qy = yBack + 7;
     const back = `
-      ${scene(backQ, 31, { density: 0.6 })}
+      ${scene(backQ, 31, { density: 0.6, bg: false })}
       <rect x="${f(sx + L / 2 - qr / 2 - 3)}" y="${f(qy - 3)}" width="${f(qr + 6)}" height="${f(qr + 6)}" rx="3" fill="${C.bg}" fill-opacity="0.55" stroke="${C.light}" stroke-opacity="0.3" stroke-width="0.25"/>
       <svg x="${f(sx + L / 2 - qr / 2)}" y="${f(qy)}" width="${f(qr)}" height="${f(qr)}" viewBox="0 0 ${QR_N} ${QR_N}" shape-rendering="crispEdges"><path stroke="#fff" stroke-opacity="0.92" d="${QR_PATH}"/></svg>
       ${pill(sx + L / 2, qy + qr + 9, 'Scannen & los geht\'s →', 2.9, { solid: true })}
@@ -420,7 +420,7 @@
 
     return {
       paint: `<clipPath id="sleeveClip"><path d="${outline}"/></clipPath>
-        <g clip-path="url(#sleeveClip)">${glueTab}${front}${side(ySideA, 0, 22)}${back}${side(ySideB, 180, 23)}</g>`,
+        <g clip-path="url(#sleeveClip)">${glueTab}${scene({ x: sx, y: yFront, w: L, h: total - glue }, 20, { floaters: false })}${front}${side(ySideA, 0, 22)}${back}${side(ySideB, 180, 23)}</g>`,
       overlay: `${folds}<path d="${outline}" fill="none" stroke="${C.cut}" stroke-width="0.35" stroke-linejoin="round"/>${labels}
         ${text(sx + L / 2, sy - 4, 'HÜLLE', 2.8, { fill: '#999', weight: 800, spacing: 0.4 })}`,
       outline,

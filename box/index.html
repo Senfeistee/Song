@@ -149,11 +149,11 @@
         <feColorMatrix type="saturate" values="0"/>
       </filter>
       <filter id="tint" color-interpolation-filters="sRGB">
-        <feColorMatrix type="matrix" values="0.86 0 0 0 0  0 0.8 0 0 0  0 0 1 0 0  0 0 0 0.78 0"/>
+        <feColorMatrix type="matrix" values="0.93 0 0 0 0  0 0.9 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
       </filter>
       <filter id="glowF" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="1.6"/></filter>
       <linearGradient id="fadeG" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fff"/><stop offset="0.5" stop-color="#fff"/><stop offset="0.95" stop-color="#fff" stop-opacity="0.08"/>
+        <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff"/>
       </linearGradient>
       <linearGradient id="gBtn" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stop-color="${C.purple}"/><stop offset="1" stop-color="${C.purpleDeep}"/>
@@ -362,15 +362,15 @@
     const cxF = sx + L / 2, cyF = yFront + Ws / 2;
     let rings = '';
     for (let i = 1; i <= 6; i++) rings += `<circle cx="${f(cxF)}" cy="${f(cyF)}" r="${f(Ws * 0.075 * i)}" fill="none" stroke="${C.light}" stroke-opacity="${f(0.28 - i * 0.025)}" stroke-width="0.22"/>`;
-    const imgH = Ws * 1.02, imgW = imgH * 0.829;   // Bild aufrecht, wie die Schrift
+    const imgH = Ws * 0.98, imgW = imgH * 0.812;   // Bild aufrecht, wie die Schrift
     const bigSize = Math.min(11, (L * 0.78) / (big.length * 0.78));
-    const ty = yFront + Ws * 0.66;
+    const ty = yFront + Ws * 0.6;
     const front = `
       ${scene(frontQ, 21, { floaters: false, k: 0.8 })}
       <circle cx="${f(cxF)}" cy="${f(cyF)}" r="${f(Ws * 0.42)}" fill="${C.violet}" opacity="0.28" filter="url(#soft)"/>
-      ${rings}
+      ${iconData ? rings : ''}
       <mask id="fadeM"><rect x="${f(sx)}" y="${f(yFront)}" width="${f(L)}" height="${f(Ws)}" fill="url(#fadeG)"/></mask>
-      <g mask="url(#fadeM)"><image href="${iconData || DAD_IMG}" x="${f(sx + L / 2 - imgW / 2)}" y="${f(yFront + 1.5)}" width="${f(imgW)}" height="${f(imgH)}" preserveAspectRatio="xMidYMid meet" filter="url(#tint)"/></g>
+      <g mask="url(#fadeM)"><image href="${iconData || DAD_IMG}" x="${f(sx + L / 2 - imgW / 2)}" y="${f(yFront + Ws / 2 - imgH / 2)}" width="${f(imgW)}" height="${f(imgH)}" preserveAspectRatio="xMidYMid meet" filter="url(#tint)"/></g>
       <rect x="${f(sx + 4)}" y="${f(yFront + 4)}" width="${f(L - 8)}" height="${f(Ws - 8)}" fill="none" stroke="${C.purple}" stroke-width="0.7"/>
       <rect x="${f(sx + 5.4)}" y="${f(yFront + 5.4)}" width="${f(L - 10.8)}" height="${f(Ws - 10.8)}" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="0.2"/>
       <ellipse cx="${f(cxF)}" cy="${f(ty)}" rx="${f(L * 0.36)}" ry="${f(bigSize * 0.75)}" fill="${C.purpleDeep}" opacity="0.75" filter="url(#softS)"/>
